@@ -1,0 +1,213 @@
+{
+  "products": [],
+  "transactions": [],
+  "purchases": [],
+  "customers": [],
+  "customerLedgers": [],
+  "saleReturns": [],
+  "suppliers": [
+    {
+      "id": "supp-mtraders",
+      "name": "M. Traders (Karachi)",
+      "phone": "0300-9876543",
+      "city": "Karachi",
+      "address": "Jodia Bazaar, Karachi",
+      "payableBalance": 0
+    },
+    {
+      "id": "supp-alrehman",
+      "name": "Al-Rehman Wholesalers (Lahore)",
+      "phone": "0321-4567890",
+      "city": "Lahore",
+      "address": "Akbari Mandi, Lahore",
+      "payableBalance": 0
+    },
+    {
+      "id": "supp-national",
+      "name": "National Distributors",
+      "phone": "0333-1122334",
+      "city": "Rawalpindi",
+      "address": "Ganj Mandi, Rawalpindi",
+      "payableBalance": 0
+    }
+  ],
+  "heldBills": [],
+  "stockHistory": [],
+  "purchaseReturns": [],
+  "supplierLedgers": [],
+  "expenses": [],
+  "staffList": [],
+  "categories": [
+    {
+      "id": "ALL ITEMS",
+      "name": "All Items",
+      "urduName": "تمام اشیاء"
+    },
+    {
+      "id": "GROCERIES",
+      "name": "Groceries",
+      "urduName": "کریانہ و راشن"
+    },
+    {
+      "id": "BEVERAGES",
+      "name": "Beverages",
+      "urduName": "مشروبات"
+    },
+    {
+      "id": "SNACKS",
+      "name": "Snacks",
+      "urduName": "اسنیکس"
+    },
+    {
+      "id": "DAIRY",
+      "name": "Dairy",
+      "urduName": "ڈیری"
+    },
+    {
+      "id": "FRESH FRUITS",
+      "name": "Fresh Fruits",
+      "urduName": "تازہ پھل و سبزی"
+    },
+    {
+      "id": "HOUSEHOLD",
+      "name": "Household",
+      "urduName": "گھریلو سامان"
+    }
+  ],
+  "dailyHisab": {},
+  "detailsDailyHisab": {
+    "version": 1,
+    "accounts": [
+      {
+        "id": "easypaisa",
+        "name": "Easypaisa",
+        "kind": "easypaisa",
+        "initialOpeningBalance": 0,
+        "createdAt": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "bank",
+        "name": "Bank",
+        "kind": "bank",
+        "initialOpeningBalance": 0,
+        "createdAt": "2026-01-01T00:00:00.000Z"
+      }
+    ],
+    "days": {
+      "2026-12-03": {
+        "dateIso": "2026-12-03",
+        "manualPurchases": [],
+        "purchaseSplitOverrides": {},
+        "manualQarz": [],
+        "manualKarazReceive": [],
+        "ledgerRecoveryAccountOverrides": {},
+        "manualExpenses": [],
+        "expenseAccountOverrides": {},
+        "accountTransactions": [],
+        "accountOpeningOverrides": {},
+        "transfers": [],
+        "updatedAt": "2026-12-02T22:52:40.448Z"
+      }
+    },
+    "updatedAt": "2026-12-02T22:52:40.448Z"
+  },
+  "martOwner": {
+    "martName": "MY POS APP",
+    "badge": "SUPER ADMIN POS",
+    "ownerName": "Muhammad Waqas",
+    "designation": "Super Admin Personal POS",
+    "mobileNumber": "03228570782",
+    "whatsappNumber": "03228570782",
+    "address": "Super Admin Personal Terminal",
+    "photoUrl": "/5c454cea45cc8c39a24b57a83fbbc5cf_0.webp"
+  },
+  "appLock": {
+    "enabled": false,
+    "pinLength": 4,
+    "defaultUnlockMethod": "pin",
+    "autoLockTimeout": "1m",
+    "requireAuthOnExit": true,
+    "requireAuthOnReopen": true,
+    "webauthnCredentials": [],
+    "failedAttempts": 0
+  },
+  "cctvCameras": [],
+  "cctvGroups": [],
+  "cctvMotionEvents": [],
+  "cctvSettings": {
+    "defaultGridLayout": "2x2",
+    "defaultRecordingMode": "manual",
+    "schedule": {
+      "enabled": false,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "startTime": "08:00",
+      "endTime": "23:00"
+    },
+    "motionDetection": {
+      "enabled": false,
+      "sensitivity": 60,
+      "recordOnMotion": false,
+      "notifyInApp": true,
+      "alertSound": false
+    },
+    "storage": {
+      "retentionDays": 30,
+      "maxStorageMb": 2048,
+      "autoDeleteExpired": false,
+      "warningThresholdPercent": 80
+    },
+    "security": {
+      "pinEnabled": false,
+      "staffViewOnly": false
+    }
+  },
+  "priceSearchHistory": [],
+  "priceSearchFavourites": [],
+  "priceSearchComparisons": [],
+  "productBatches": [],
+  "inventoryAlertSettings": {
+    "urgentDays": 7,
+    "expiringSoonDays": 30,
+    "runningLowExtraUnits": 5
+  },
+  "processedOpIds": [
+    "OP-1796251851473-7b83af8d",
+    "OP-1796251869209-f2d15944",
+    "OP-1796251881631-6fd77e64",
+    "OP-1796251882404-b3a6576a",
+    "OP-1796251909135-4cafc84c",
+    "OP-1796251917152-3a9fbcac",
+    "OP-1796251937005-760673c1",
+    "OP-1796251960449-a15edff2"
+  ],
+  "syncVersion": 9,
+  "lastUpdated": "2026-12-02T22:52:41.595Z",
+  "branding": {
+    "storeName": "MY POS APP",
+    "primaryName": "MY",
+    "accentName": "POS APP",
+    "subtitle": "Supermarket Management",
+    "primaryColor": "#00a859",
+    "sidebarPromoTitle": "Small Steps Big Dreams",
+    "sidebarPromoBadge": "MY POS APP",
+    "bottomBannerTitle": "Fresh Products Everyday",
+    "bottomBannerSubtitle": "Best Quality • Lowest Prices",
+    "terminalDeviceId": "WM-001"
+  },
+  "userProfile": {
+    "id": "SUPER-ADMIN-01",
+    "displayName": "Muhammad Waqas",
+    "email": "muhammedsaad255251@gmail.com",
+    "phone": "03228570782",
+    "role": "SUPER_ADMIN",
+    "createdAt": "02/12/2026"
+  }
+}

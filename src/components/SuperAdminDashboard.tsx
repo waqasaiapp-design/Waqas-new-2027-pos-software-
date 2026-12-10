@@ -60,17 +60,27 @@ import {
   SubscriptionPriceHistoryEntry,
   SubscriptionRenewalRecord,
   SuperAdminAccount,
+  ProtectedSoftwareOwnerBranding,
+  DEFAULT_PROTECTED_SOFTWARE_OWNER,
 } from '../types/pos';
 import { safeFetchJson } from '../utils/apiClient';
 import {
   changeAccountPassword,
+  fetchSoftwareOwnerProfile,
   getBootstrapStatus,
   getServerNowMs,
+  resetSuperAdminSoftwareOwnerProfile,
   revokeOtherSuperAdminSessions,
   updateServerClockOffset,
+  updateSuperAdminSoftwareOwnerProfile,
 } from '../utils/authClient';
 import { formatRs } from '../data/defaultProducts';
-import { printSubscriptionPaymentReceipt } from '../utils/printerService';
+import {
+  buildPermanentSoftwareOwnerHeaderHtml,
+  buildPrintableHtmlDocument,
+  printSubscriptionPaymentReceipt,
+  setCachedSoftwareOwnerProfile,
+} from '../utils/printerService';
 import {
   calculateExpiryFromPlan,
   computeDiscountAndTotals,
@@ -112,6 +122,7 @@ type AdminTab =
   | 'history'
   | 'devices'
   | 'security'
+  | 'print_branding'
   | 'audit'
   | 'backup';
 
@@ -334,6 +345,16 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
   const [pendingBackupData, setPendingBackupData] = useState<any>(null);
   const [backupFileName, setBackupFileName] = useState('');
 
+  // Permanent Software Owner Print Branding State (Super Admin Exclusive)
+  const [ownerBrandingDraft, setOwnerBrandingDraft] = useState<ProtectedSoftwareOwnerBranding>(() => ({
+    ...DEFAULT_PROTECTED_SOFTWARE_OWNER,
+    urduPromoLines: [...DEFAULT_PROTECTED_SOFTWARE_OWNER.urduPromoLines],
+  }));
+  const [ownerPromoText, setOwnerPromoText] = useState<string>(() =>
+    DEFAULT_PROTECTED_SOFTWARE_OWNER.urduPromoLines.join('\n')
+  );
+  const [ownerBrandingBusy, setOwnerBrandingBusy] = useState(false);
+
   const roundPkr = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
 
   const getDefaultPlanBasePrice = (
@@ -428,12 +449,91 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
 
   useEffect(() => {
     fetchOverview();
+    fetchSoftwareOwnerProfile()
+      .then((profile) => {
+        if (profile) {
+          setCachedSoftwareOwnerProfile(profile);
+          setOwnerBrandingDraft(profile);
+          setOwnerPromoText((profile.urduPromoLines || []).join('\n'));
+        }
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(getServerNowMs()), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  const handleSaveSoftwareOwnerBranding = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOwnerBrandingBusy(true);
+    try {
+      const promoLines = ownerPromoText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const payload: ProtectedSoftwareOwnerBranding = {
+        ...ownerBrandingDraft,
+        urduPromoLines:
+          promoLines.length > 0 ? promoLines : [...DEFAULT_PROTECTED_SOFTWARE_OWNER.urduPromoLines],
+      };
+      const { profile: updated, message } = await updateSuperAdminSoftwareOwnerProfile(payload);
+      setCachedSoftwareOwnerProfile(updated);
+      setOwnerBrandingDraft(updated);
+      setOwnerPromoText((updated.urduPromoLines || []).join('\n'));
+      notify(message || 'Permanent Software Owner Print Branding saved and synced to all Marts!');
+      fetchOverview();
+    } catch (err: any) {
+      notify(err?.message || 'Failed to update Software Owner print branding.', 'error');
+    } finally {
+      setOwnerBrandingBusy(false);
+    }
+  };
+
+  const handleResetSoftwareOwnerBranding = async () => {
+    setOwnerBrandingBusy(true);
+    try {
+      const { profile: reset, message } = await resetSuperAdminSoftwareOwnerProfile();
+      setCachedSoftwareOwnerProfile(reset);
+      setOwnerBrandingDraft(reset);
+      setOwnerPromoText((reset.urduPromoLines || []).join('\n'));
+      notify(message || 'Software Owner Print Branding reset to official defaults.');
+      fetchOverview();
+    } catch (err: any) {
+      notify(err?.message || 'Failed to reset Software Owner print branding.', 'error');
+    } finally {
+      setOwnerBrandingBusy(false);
+    }
+  };
+
+  const ownerBrandingPreviewHtml = useMemo(() => {
+    const promoLines = ownerPromoText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const previewProfile: ProtectedSoftwareOwnerBranding = {
+      ...ownerBrandingDraft,
+      urduPromoLines:
+        promoLines.length > 0 ? promoLines : [...DEFAULT_PROTECTED_SOFTWARE_OWNER.urduPromoLines],
+    };
+    const headerHtml = buildPermanentSoftwareOwnerHeaderHtml('a4', { profileOverride: previewProfile });
+    const sampleFooter = `
+      <div class="mart-subheader">
+        <div class="mart-name">WAQAS MART</div>
+        <div class="mart-subtitle">${ownerBrandingDraft.martSubtitleDefault || 'Better Shop Better Business'}</div>
+        <div class="doc-badge">SAMPLE PRINT PREVIEW (80MM / A4)</div>
+      </div>
+      <div class="print-footer">
+        <div class="urdu-rtl footer-thank">${ownerBrandingDraft.footerThankYouUrdu || 'آپ کی خریداری کا شکریہ!'}</div>
+        <div class="urdu-rtl footer-slogan">${ownerBrandingDraft.footerSloganUrdu || 'بہتر دکان، بہتر کاروبار!'}</div>
+      </div>
+    `;
+    return buildPrintableHtmlDocument(`${headerHtml}${sampleFooter}`, {
+      paperSize: 'a4',
+      title: 'Software Owner Print Preview',
+    });
+  }, [ownerBrandingDraft, ownerPromoText]);
 
   const filteredShops = useMemo(() => {
     const q = shopSearch.trim().toLowerCase();
@@ -1325,6 +1425,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
               { id: 'history', label: 'Sub History' },
               { id: 'devices', label: 'Devices' },
               { id: 'security', label: 'Security' },
+              { id: 'print_branding', label: 'Print Branding' },
               { id: 'audit', label: 'Audit Logs' },
               { id: 'backup', label: 'Backup' },
             ] as const
@@ -1402,6 +1503,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
             { id: 'history', label: 'Sub History' },
             { id: 'devices', label: 'Devices' },
             { id: 'security', label: 'Security' },
+            { id: 'print_branding', label: 'Print Branding' },
             { id: 'audit', label: 'Audit Logs' },
             { id: 'backup', label: 'Backup' },
           ] as const
@@ -2934,6 +3036,202 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
               onConfigChange={onAppLockConfigChange}
               onLockNow={onLockNow}
             />
+          </div>
+        )}
+
+        {/* PRINT BRANDING TAB (SUPER ADMIN EXCLUSIVE PERMANENT HEADER) */}
+        {activeTab === 'print_branding' && (
+          <div className="space-y-6" data-testid="superadmin-print-branding-panel">
+            <div className="bg-white border-2 border-amber-400 rounded-2xl p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-200">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-100 border border-amber-400 text-amber-950 text-[11px] font-black uppercase tracking-wider mb-2">
+                    <Lock className="w-3.5 h-3.5" />
+                    Super Admin Exclusive Control
+                  </div>
+                  <h2 className="text-xl font-black text-slate-900">
+                    Permanent Software Owner Print Branding
+                  </h2>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Controls the permanent top header, Urdu advertisement, tagline, and White + Black + Gold footer on every printed receipt, ledger, and report across all Mart accounts. Mart Owners &amp; Staff cannot edit or hide this block.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetSoftwareOwnerBranding}
+                  disabled={ownerBrandingBusy}
+                  data-testid="superadmin-reset-owner-branding-btn"
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  Reset Official Defaults
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <form onSubmit={handleSaveSoftwareOwnerBranding} className="xl:col-span-6 space-y-4 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-1">Software Title</label>
+                      <input
+                        type="text"
+                        required
+                        data-testid="superadmin-owner-software-name-input"
+                        value={ownerBrandingDraft.softwareName}
+                        onChange={(e) =>
+                          setOwnerBrandingDraft((prev) => ({ ...prev, softwareName: e.target.value }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-1">Software Owner Name</label>
+                      <input
+                        type="text"
+                        required
+                        data-testid="superadmin-owner-name-input"
+                        value={ownerBrandingDraft.ownerName}
+                        onChange={(e) =>
+                          setOwnerBrandingDraft((prev) => ({ ...prev, ownerName: e.target.value }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-1">WhatsApp Number</label>
+                      <input
+                        type="text"
+                        required
+                        data-testid="superadmin-owner-whatsapp-input"
+                        value={ownerBrandingDraft.whatsappNumber}
+                        onChange={(e) =>
+                          setOwnerBrandingDraft((prev) => ({ ...prev, whatsappNumber: e.target.value }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono font-bold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-1">Contact Number</label>
+                      <input
+                        type="text"
+                        required
+                        data-testid="superadmin-owner-mobile-input"
+                        value={ownerBrandingDraft.mobileNumber}
+                        onChange={(e) =>
+                          setOwnerBrandingDraft((prev) => ({ ...prev, mobileNumber: e.target.value }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono font-bold text-slate-900"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-1">Highlight Badge</label>
+                      <input
+                        type="text"
+                        required
+                        value={ownerBrandingDraft.highlightBadge}
+                        onChange={(e) =>
+                          setOwnerBrandingDraft((prev) => ({ ...prev, highlightBadge: e.target.value }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-1">Default Mart Subtitle</label>
+                      <input
+                        type="text"
+                        required
+                        value={ownerBrandingDraft.martSubtitleDefault}
+                        onChange={(e) =>
+                          setOwnerBrandingDraft((prev) => ({ ...prev, martSubtitleDefault: e.target.value }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-800 mb-1">Urdu Tagline (RTL)</label>
+                    <input
+                      type="text"
+                      dir="rtl"
+                      required
+                      value={ownerBrandingDraft.urduTagline}
+                      onChange={(e) =>
+                        setOwnerBrandingDraft((prev) => ({ ...prev, urduTagline: e.target.value }))
+                      }
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 text-right"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-800 mb-1">
+                      Urdu Advertisement Lines (One line per paragraph, RTL)
+                    </label>
+                    <textarea
+                      dir="rtl"
+                      rows={7}
+                      required
+                      value={ownerPromoText}
+                      onChange={(e) => setOwnerPromoText(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 text-right leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-1">Footer Thank You (Urdu)</label>
+                      <input
+                        type="text"
+                        dir="rtl"
+                        required
+                        value={ownerBrandingDraft.footerThankYouUrdu}
+                        onChange={(e) =>
+                          setOwnerBrandingDraft((prev) => ({ ...prev, footerThankYouUrdu: e.target.value }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 text-right"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-800 mb-1">Footer Slogan (Urdu)</label>
+                      <input
+                        type="text"
+                        dir="rtl"
+                        required
+                        value={ownerBrandingDraft.footerSloganUrdu}
+                        onChange={(e) =>
+                          setOwnerBrandingDraft((prev) => ({ ...prev, footerSloganUrdu: e.target.value }))
+                        }
+                        className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 text-right"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={ownerBrandingBusy}
+                    data-testid="superadmin-save-owner-branding-btn"
+                    className="w-full min-h-[44px] px-4 py-3 bg-slate-950 hover:bg-black text-amber-300 border-2 border-amber-500 rounded-xl font-black text-sm cursor-pointer shadow-sm disabled:opacity-50"
+                  >
+                    {ownerBrandingBusy ? 'Saving Permanent Branding...' : 'Save & Sync Permanent Print Branding'}
+                  </button>
+                </form>
+
+                <div className="xl:col-span-6 bg-slate-100 border border-slate-300 rounded-2xl p-4">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-slate-700 mb-2">
+                    Live White + Black + Gold Print Header Preview
+                  </div>
+                  <div className="bg-white rounded-xl border border-slate-300 overflow-hidden">
+                    <iframe
+                      title="Permanent Software Owner Print Preview"
+                      srcDoc={ownerBrandingPreviewHtml}
+                      className="w-full min-h-[540px] border-0 bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 

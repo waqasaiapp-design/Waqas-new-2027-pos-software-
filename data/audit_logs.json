@@ -1,5 +1,125 @@
 [
   {
+    "id": "AUD-1796816063914-161d4c",
+    "timestamp": "2026-12-09T11:34:23.915Z",
+    "action": "PRIMARY_DEVICE_REGISTERED",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Registered terminal \"Web Workstation\" (DEV-PR65-OISU)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796816063892-a7f14a",
+    "timestamp": "2026-12-09T11:34:23.892Z",
+    "action": "SHOP_OWNER_LOGIN",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Shop Owner signed into WAQAS MART (Main Branch) (SHOP-WM-001)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796815998242-80b3ec",
+    "timestamp": "2026-12-09T11:33:18.242Z",
+    "action": "PRIMARY_DEVICE_REGISTERED",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Registered terminal \"Web Workstation\" (DEV-ZAUD-DMM1)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796815998217-446a18",
+    "timestamp": "2026-12-09T11:33:18.217Z",
+    "action": "SHOP_OWNER_LOGIN",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Shop Owner signed into WAQAS MART (Main Branch) (SHOP-WM-001)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796815937876-79f7c4",
+    "timestamp": "2026-12-09T11:32:17.876Z",
+    "action": "PRIMARY_DEVICE_REGISTERED",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Registered terminal \"Web Workstation\" (DEV-SKFE-K8J0)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796815937859-a02724",
+    "timestamp": "2026-12-09T11:32:17.859Z",
+    "action": "SHOP_OWNER_LOGIN",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Shop Owner signed into WAQAS MART (Main Branch) (SHOP-WM-001)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796815886615-be53e4",
+    "timestamp": "2026-12-09T11:31:26.615Z",
+    "action": "PRIMARY_DEVICE_REGISTERED",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Registered terminal \"Web Workstation\" (DEV-PSJV-35W4)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796815886594-77c0b2",
+    "timestamp": "2026-12-09T11:31:26.594Z",
+    "action": "SHOP_OWNER_LOGIN",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Shop Owner signed into WAQAS MART (Main Branch) (SHOP-WM-001)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796815849696-7d57bf",
+    "timestamp": "2026-12-09T11:30:49.696Z",
+    "action": "PRIMARY_DEVICE_REGISTERED",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Registered terminal \"Web Workstation\" (DEV-ILV3-QXJD)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796815849681-1060a3",
+    "timestamp": "2026-12-09T11:30:49.681Z",
+    "action": "SHOP_OWNER_LOGIN",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Shop Owner signed into WAQAS MART (Main Branch) (SHOP-WM-001)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796815803792-10c277",
+    "timestamp": "2026-12-09T11:30:03.792Z",
+    "action": "PRIMARY_DEVICE_REGISTERED",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Registered terminal \"Web Workstation\" (DEV-QQEK-V4KC)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
+    "id": "AUD-1796815803771-76ddea",
+    "timestamp": "2026-12-09T11:30:03.771Z",
+    "action": "SHOP_OWNER_LOGIN",
+    "actorEmail": "waqasmart",
+    "actorRole": "SHOP_OWNER",
+    "details": "Shop Owner signed into WAQAS MART (Main Branch) (SHOP-WM-001)",
+    "shopId": "SHOP-WM-001",
+    "ipAddress": "127.0.0.1"
+  },
+  {
     "id": "AUD-1793873517637-73f454",
     "timestamp": "2026-11-05T10:11:57.638Z",
     "action": "SHOP_OWNER_LOGIN_SUCCESS",

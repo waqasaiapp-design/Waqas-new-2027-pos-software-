@@ -1693,22 +1693,29 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
       .slice(0, 40);
   }, [store.dayAuditLogs, store.days]);
 
+  const handleHorizontalWheelScroll = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (e.shiftKey && Math.abs(e.deltaY) > 0) {
+      e.currentTarget.scrollLeft += e.deltaY;
+    }
+  };
+
   return (
     <div
       data-testid="details-daily-hisab-page"
-      className="flex-1 w-full min-h-full bg-[#090b0f] text-neutral-100 font-sans flex flex-col"
+      className="flex-1 w-full min-h-full bg-[#f8fafc] text-slate-900 font-sans flex flex-col"
     >
       <FullScreenPageHeader
+        variant="whiteGold"
         title="Details Daily Hisab"
         urduTitle="تفصیلی روزانہ حساب رجسٹر"
         subtitle={`15-Row Cash Register · Separate ${bankLabel} & ${easypaisaLabel} Ledgers`}
-        icon={<BookOpen className="w-5 h-5 text-amber-300" />}
+        icon={<BookOpen className="w-5 h-5 lg:w-6 lg:h-6 text-amber-700" />}
         storeName={storeTitle}
         onBackToHome={onBackToHome}
         badge={`${computed.formattedDate} · ${computed.dayName}`}
-        badgeColor="bg-amber-500/20 text-amber-300 border-amber-400/40"
+        badgeColor="bg-amber-50 text-amber-900 border-amber-400"
         actions={
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 lg:gap-2">
             <button
               type="button"
               disabled={isCurrentDateLocked}
@@ -1718,10 +1725,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 setTrTo('cash');
                 setIsTransferOpen(true);
               }}
-              className={`px-2.5 py-1.5 font-black rounded-xl text-xs flex items-center gap-1 whitespace-nowrap ${
+              className={`px-3 py-1.5 lg:px-4 lg:py-2 font-black rounded-xl text-xs lg:text-sm flex items-center gap-1.5 whitespace-nowrap shadow-xs ${
                 isCurrentDateLocked
-                  ? 'bg-neutral-800 text-neutral-500 cursor-not-allowed opacity-60'
-                  : 'bg-amber-500 hover:bg-amber-400 text-neutral-950 cursor-pointer'
+                  ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                  : 'bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer'
               }`}
               title={
                 isCurrentDateLocked
@@ -1729,16 +1736,16 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   : `Transfer funds between ${bankLabel}, ${easypaisaLabel}, and Cash Drawer`
               }
             >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <ArrowLeftRight className="w-4 h-4" />
               <span>Transfer</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsAddAccountOpen(true)}
-              className="px-2.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-amber-500/30 font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="px-3 py-1.5 lg:px-4 lg:py-2 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 font-bold rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Add Account</span>
             </button>
 
@@ -1746,28 +1753,28 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               type="button"
               onClick={handlePrint}
               disabled={isPrinting}
-              className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="px-3 py-1.5 lg:px-4 lg:py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap shadow-xs"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-4 h-4" />
               <span>{isPrinting ? 'Printing...' : 'Print'}</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportCsv}
-              className="px-2.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-100 border border-neutral-700 font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="px-3 py-1.5 lg:px-3.5 lg:py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
             >
-              <Download className="w-3.5 h-3.5 text-amber-400" />
+              <Download className="w-4 h-4 text-amber-600" />
               <span className="hidden md:inline">CSV</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportJson}
-              className="px-2.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-100 border border-neutral-700 font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="px-3 py-1.5 lg:px-3.5 lg:py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
               title="Export JSON Backup"
             >
-              <Download className="w-3.5 h-3.5 text-cyan-400" />
+              <Download className="w-4 h-4 text-blue-600" />
               <span className="hidden lg:inline">JSON</span>
             </button>
 
@@ -1781,10 +1788,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
             <button
               type="button"
               onClick={() => importFileRef.current?.click()}
-              className="px-2.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-100 border border-neutral-700 font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="px-3 py-1.5 lg:px-3.5 lg:py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
               title="Restore Details Daily Hisab JSON"
             >
-              <Upload className="w-3.5 h-3.5 text-amber-400" />
+              <Upload className="w-4 h-4 text-amber-600" />
               <span className="hidden lg:inline">Restore</span>
             </button>
           </div>
@@ -1793,16 +1800,16 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
 
       <div
         ref={scrollContainerRef}
-        className="flex-1 min-h-0 p-3 sm:p-4 lg:p-5 w-full space-y-4 overflow-y-auto"
+        className="flex-1 min-h-0 p-3 sm:p-4 lg:p-6 w-full max-w-[1920px] mx-auto space-y-5 overflow-y-auto hisab-scrollbar-visible"
       >
         {feedback && (
           <div
-            className={`px-4 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs font-bold ${
+            className={`px-4 py-3 rounded-xl border flex items-center justify-between gap-2 text-xs lg:text-sm font-bold shadow-xs ${
               feedback.type === 'success'
-                ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
                 : feedback.type === 'error'
-                ? 'bg-rose-950/70 border-rose-500/50 text-rose-200'
-                : 'bg-amber-500/15 border-amber-400/40 text-amber-200'
+                ? 'bg-rose-50 border-rose-300 text-rose-900'
+                : 'bg-amber-50 border-amber-300 text-amber-900'
             }`}
           >
             <div className="flex items-center gap-2">
@@ -1819,19 +1826,20 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
           </div>
         )}
 
-        {/* REGISTER HEADER BAR: BLACK & GOLD WAQAS MART BRANDING + DATE CONTROLS + SEARCH */}
-        <div className="bg-[#11141b] border-2 border-amber-500/50 rounded-2xl shadow-lg p-3.5 sm:p-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        {/* REGISTER HEADER BAR: WHITE + GOLD WAQAS MART BRANDING + DATE CONTROLS + SEARCH */}
+        <div className="bg-white border-2 border-amber-400/75 rounded-2xl shadow-md p-4 sm:p-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <h1 className="text-lg sm:text-2xl font-black tracking-tight text-amber-300">
-                {storeTitle} — <span className="text-neutral-100">{subtitle}</span>
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
+                <span className="text-amber-700">{storeTitle}</span> —{' '}
+                <span className="text-slate-700 font-bold text-lg sm:text-xl">{subtitle}</span>
               </h1>
-              <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 mt-3 text-xs lg:text-sm">
                 {onNavigateToDailyHisab && (
                   <button
                     type="button"
                     onClick={onNavigateToDailyHisab}
-                    className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer shadow-xs"
                   >
                     Main Daily Hisab
                   </button>
@@ -1841,7 +1849,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     type="button"
                     data-testid="details-bank-wallet-ledger-btn"
                     onClick={onNavigateToBankWalletLedger}
-                    className="px-2.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-amber-300 border border-amber-500/40 font-bold cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold cursor-pointer shadow-xs"
                   >
                     Bank & Wallet Ledger
                   </button>
@@ -1850,7 +1858,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   <button
                     type="button"
                     onClick={onNavigateToLedgers}
-                    className="px-2.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-700 font-bold cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold cursor-pointer"
                   >
                     Customer Ledgers
                   </button>
@@ -1859,7 +1867,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   <button
                     type="button"
                     onClick={onNavigateToSummary}
-                    className="px-2.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-700 font-bold cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold cursor-pointer"
                   >
                     Sale Summary
                   </button>
@@ -1868,31 +1876,31 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
             </div>
 
             {/* Date Picker, Date Search & Saved Date Jump */}
-            <div className="flex flex-col sm:items-end gap-2">
-              <div className="flex flex-wrap items-center gap-2 bg-neutral-950 border border-amber-500/35 text-white px-3.5 py-2 rounded-xl">
-                <Calendar className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-xs font-bold text-neutral-400">Date:</span>
-                <span data-testid="register-date-label" className="text-sm font-black tabular-nums text-amber-300">
+            <div className="flex flex-col sm:items-end gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 bg-amber-50 border border-amber-300 text-slate-900 px-4 py-2.5 rounded-xl shadow-xs">
+                <Calendar className="w-4 h-4 lg:w-5 lg:h-5 text-amber-600 shrink-0" />
+                <span className="text-xs lg:text-sm font-bold text-slate-500">Date:</span>
+                <span data-testid="register-date-label" className="text-sm lg:text-base font-black tabular-nums text-amber-900">
                   {computed.formattedDate}
                 </span>
-                <span className="text-neutral-600">|</span>
-                <span className="text-xs font-bold text-neutral-400">Day:</span>
-                <span data-testid="register-day-label" className="text-sm font-black text-white">
+                <span className="text-amber-300">|</span>
+                <span className="text-xs lg:text-sm font-bold text-slate-500">Day:</span>
+                <span data-testid="register-day-label" className="text-sm lg:text-base font-black text-slate-900">
                   {computed.dayName}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedDateIso((d) => shiftIsoDate(d, -1))}
-                  className="p-2 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-amber-300 cursor-pointer"
+                  className="p-2.5 rounded-xl border border-slate-300 bg-white hover:bg-amber-50 text-amber-700 cursor-pointer shadow-xs"
                   title="Previous Day"
                   aria-label="Previous Day"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <div className="w-40 text-slate-900">
+                <div className="w-44 text-slate-900">
                   <AppDatePicker
                     value={selectedDateIso}
                     onChange={(iso) => {
@@ -1905,7 +1913,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedDateIso((d) => shiftIsoDate(d, 1))}
-                  className="p-2 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-amber-300 cursor-pointer"
+                  className="p-2.5 rounded-xl border border-slate-300 bg-white hover:bg-amber-50 text-amber-700 cursor-pointer shadow-xs"
                   title="Next Day"
                   aria-label="Next Day"
                 >
@@ -1914,26 +1922,26 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedDateIso(getLocalTodayIso())}
-                  className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 text-xs font-black cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs lg:text-sm font-black cursor-pointer shadow-xs"
                 >
                   Today
                 </button>
-                <div className="flex items-center gap-1 bg-neutral-950 border border-neutral-700 rounded-lg px-2 py-1 text-xs">
-                  <Search className="w-3.5 h-3.5 text-amber-400" />
+                <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs lg:text-sm shadow-xs">
+                  <Search className="w-4 h-4 text-amber-600" />
                   <input
                     type="text"
                     aria-label="Search Date"
                     placeholder="Search date..."
                     value={dateSearchText}
                     onChange={(e) => setDateSearchText(e.target.value)}
-                    className="w-24 bg-transparent text-neutral-100 placeholder:text-neutral-500 text-xs focus:outline-none"
+                    className="w-28 bg-transparent text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm focus:outline-none"
                   />
                 </div>
                 <select
                   aria-label="Saved Dates"
                   value={selectedDateIso}
                   onChange={(e) => setSelectedDateIso(e.target.value)}
-                  className="px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-xs font-bold text-amber-200 cursor-pointer"
+                  className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs lg:text-sm font-bold text-slate-800 cursor-pointer shadow-xs"
                 >
                   {savedDatesList.map((d) => (
                     <option key={d} value={d}>
@@ -1948,45 +1956,45 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
           {/* DAY-WISE SAVE / LOCK / EDIT CONTROL BAR */}
           <div
             data-testid="details-day-save-bar"
-            className="mt-3 pt-3 border-t border-neutral-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+            className="mt-4 pt-3.5 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs lg:text-sm">
               <span
                 data-testid="details-day-status-badge"
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-black border ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-black border ${
                   isCurrentDayEditingUnlocked
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-400/50'
+                    ? 'bg-amber-100 text-amber-900 border-amber-400'
                     : isCurrentDaySavedLocked
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                    : 'bg-neutral-900 text-neutral-300 border-neutral-700'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                    : 'bg-slate-100 text-slate-700 border-slate-300'
                 }`}
               >
                 {isCurrentDayEditingUnlocked ? (
                   <>
-                    <Unlock className="w-3.5 h-3.5" />
+                    <Unlock className="w-4 h-4" />
                     <span>Editing Unlocked</span>
                   </>
                 ) : isCurrentDaySavedLocked ? (
                   <>
-                    <Lock className="w-3.5 h-3.5" />
+                    <Lock className="w-4 h-4" />
                     <span>Saved / Locked</span>
                   </>
                 ) : (
                   <>
-                    <Edit3 className="w-3.5 h-3.5" />
+                    <Edit3 className="w-4 h-4" />
                     <span>Unsaved Draft</span>
                   </>
                 )}
               </span>
 
               {isCurrentDaySaved && currentDayRecord?.savedAt && (
-                <span className="text-[11px] text-neutral-400 font-semibold">
-                  Saved by <strong className="text-neutral-200">{currentDayRecord.savedBy || 'Owner'}</strong> on{' '}
+                <span className="text-xs text-slate-600 font-semibold">
+                  Saved by <strong className="text-slate-900">{currentDayRecord.savedBy || 'Owner'}</strong> on{' '}
                   {new Date(currentDayRecord.savedAt).toLocaleString('en-PK')}
                 </span>
               )}
               {currentDayRecord?.lastEditedAt && (
-                <span className="text-[11px] text-amber-300/90 font-semibold">
+                <span className="text-xs text-amber-800 font-semibold">
                   · Last edited by <strong>{currentDayRecord.lastEditedBy || 'Owner'}</strong> on{' '}
                   {new Date(currentDayRecord.lastEditedAt).toLocaleString('en-PK')}
                 </span>
@@ -1999,9 +2007,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   type="button"
                   data-testid="details-save-day-btn"
                   onClick={() => handleSaveDayAccounting(selectedDateIso, 'save')}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs lg:text-sm flex items-center gap-2 cursor-pointer shadow-sm"
                 >
-                  <Save className="w-3.5 h-3.5" />
+                  <Save className="w-4 h-4" />
                   <span>Save Daily Accounting</span>
                 </button>
               ) : isCurrentDayEditingUnlocked ? (
@@ -2009,9 +2017,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   type="button"
                   data-testid="details-save-changes-day-btn"
                   onClick={() => handleSaveDayAccounting(selectedDateIso, 'save_changes')}
-                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs lg:text-sm flex items-center gap-2 cursor-pointer shadow-sm"
                 >
-                  <Save className="w-3.5 h-3.5" />
+                  <Save className="w-4 h-4" />
                   <span>Save Changes</span>
                 </button>
               ) : canAuthorizeSavedEdit ? (
@@ -2019,17 +2027,17 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   type="button"
                   data-testid="details-edit-day-btn"
                   onClick={() => handleUnlockDateForEdit(selectedDateIso)}
-                  className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/50 font-black text-xs flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-400 font-black text-xs lg:text-sm flex items-center gap-2 cursor-pointer shadow-xs"
                 >
-                  <Unlock className="w-3.5 h-3.5" />
+                  <Unlock className="w-4 h-4" />
                   <span>Edit</span>
                 </button>
               ) : (
                 <span
                   data-testid="details-edit-locked-badge"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-950 border border-neutral-800 text-neutral-400 text-xs font-bold"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-600 text-xs lg:text-sm font-bold"
                 >
-                  <Lock className="w-3.5 h-3.5" />
+                  <Lock className="w-4 h-4" />
                   <span>Edit Locked (Admin Only)</span>
                 </span>
               )}
@@ -2040,51 +2048,51 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {/* ================================================================= */}
         {/* ROW 1: LEFT (EXACT 15-ROW DAILY HISAB) + RIGHT (PURCHASE DETAILS) */}
         {/* ================================================================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          {/* EXACT 15-ROW DAILY HISAB SECTION (BLACK & GOLD) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* EXACT 15-ROW DAILY HISAB SECTION (WHITE + GOLD) */}
           <section
             data-testid="section-daily-hisab"
-            className="lg:col-span-6 bg-[#11141b] border-2 border-amber-500/70 rounded-2xl overflow-hidden shadow-lg"
+            className="lg:col-span-6 bg-white border-2 border-amber-400/80 rounded-2xl overflow-hidden shadow-md"
           >
-            <div className="bg-gradient-to-r from-[#1b160a] via-[#261f0d] to-[#1b160a] border-b border-amber-500/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 px-4 py-3 lg:px-5 lg:py-3.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-black uppercase tracking-wide text-amber-300">
+                <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
                   Daily Hisab
                 </h2>
                 {isCurrentDateLocked && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded">
-                    <Lock className="w-3 h-3" /> Locked
+                  <span className="inline-flex items-center gap-1 text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-md">
+                    <Lock className="w-3.5 h-3.5" /> Locked
                   </span>
                 )}
               </div>
-              <span className="text-[11px] font-black bg-amber-500 text-neutral-950 px-2.5 py-0.5 rounded-md">
+              <span className="text-xs font-black bg-amber-500 text-slate-950 px-3 py-1 rounded-lg shadow-xs">
                 15-Row Cash Register
               </span>
             </div>
 
-            <div className="divide-y divide-neutral-800/90 text-xs sm:text-sm">
+            <div className="divide-y divide-slate-200 text-sm lg:text-base">
               {/* 1. Opening Cash (Authorized Edit + Audit Log) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 bg-[#151821] gap-2">
-                <div className="col-span-1 font-black text-amber-400">1.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 bg-slate-50/80 gap-2">
+                <div className="col-span-1 font-black text-amber-700">1.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-white flex flex-wrap items-center gap-1.5">
+                  <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                     <span>Opening Cash</span>
                     {!canEditOpeningCash && (
                       <span title="Authorized edit only">
-                        <Lock className="w-3.5 h-3.5 text-neutral-400" />
+                        <Lock className="w-3.5 h-3.5 text-slate-400" />
                       </span>
                     )}
                     {hisab.isOpeningCashManual ? (
-                      <span className="text-[10px] font-bold bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">
+                      <span className="text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded">
                         Manual Edit
                       </span>
                     ) : (
-                      <span className="text-[10px] font-semibold text-neutral-400">(From Prev. P Cash)</span>
+                      <span className="text-xs font-semibold text-slate-500">(From Prev. P Cash)</span>
                     )}
                   </div>
                   {isEditingOpeningCash && canEditOpeningCash && (
-                    <form onSubmit={handleSaveOpeningCashEdit} className="mt-2 p-2 rounded-lg bg-neutral-950 border border-amber-500/40 space-y-1.5">
-                      <div className="flex items-center gap-1.5">
+                    <form onSubmit={handleSaveOpeningCashEdit} className="mt-2 p-2.5 rounded-xl bg-white border border-amber-400 space-y-2 shadow-sm">
+                      <div className="flex flex-wrap items-center gap-2">
                         <input
                           type="number"
                           step="any"
@@ -2093,20 +2101,20 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                           data-testid="details-opening-cash-input"
                           value={openingCashDraft}
                           onChange={(e) => setOpeningCashDraft(e.target.value)}
-                          className="w-32 text-right font-mono font-black px-2 py-1 rounded bg-neutral-900 border border-amber-400 text-white text-xs"
+                          className="w-36 h-10 text-right font-mono font-black px-2.5 rounded-lg bg-slate-50 border border-amber-400 text-slate-900 text-sm"
                           autoFocus
                         />
                         <button
                           type="submit"
                           data-testid="details-opening-cash-save"
-                          className="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black text-[11px] cursor-pointer"
+                          className="px-3 h-10 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer"
                         >
                           Save
                         </button>
                         <button
                           type="button"
                           onClick={() => setIsEditingOpeningCash(false)}
-                          className="px-2 py-1 rounded bg-neutral-800 text-neutral-300 font-bold text-[11px] cursor-pointer"
+                          className="px-3 h-10 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -2116,15 +2124,15 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         placeholder="Edit reason (for Audit History)"
                         value={openingCashReason}
                         onChange={(e) => setOpeningCashReason(e.target.value)}
-                        className="w-full px-2 py-1 rounded bg-neutral-900 border border-neutral-700 text-neutral-200 text-[11px]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-slate-50 border border-slate-300 text-slate-900 text-xs"
                       />
                     </form>
                   )}
                 </div>
-                <div className="col-span-5 flex items-center justify-end gap-1.5">
+                <div className="col-span-5 flex items-center justify-end gap-2">
                   <span
                     data-testid="daily-hisab-opening-cash"
-                    className="font-mono font-black text-white tabular-nums"
+                    className="font-mono font-black text-slate-900 tabular-nums text-base lg:text-lg"
                   >
                     Rs. {fmtMoney(hisab.openingCash)}
                   </span>
@@ -2138,9 +2146,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         setIsEditingOpeningCash(true);
                       }}
                       title="Edit Opening Cash (recorded in Audit History)"
-                      className="p-1 rounded bg-neutral-800 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 cursor-pointer"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-4 h-4" />
                     </button>
                   )}
                   {canEditOpeningCash && !isCurrentDateLocked && hisab.isOpeningCashManual && !isEditingOpeningCash && (
@@ -2148,19 +2156,19 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                       type="button"
                       onClick={handleResetOpeningCashAuto}
                       title="Reset Opening Cash to Auto (Previous Day P Cash)"
-                      className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-4 h-4" />
                     </button>
                   )}
                 </div>
               </div>
 
               {/* 2. Today Sale (+) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 gap-2">
-                <div className="col-span-1 font-black text-amber-400">2.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 gap-2 bg-emerald-50/35">
+                <div className="col-span-1 font-black text-emerald-700">2.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-neutral-100 flex flex-wrap items-center gap-1.5">
+                  <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                     <span>Today Sale (+)</span>
                     {hisab.isTodaySaleManual && !isCurrentDateLocked && (
                       <button
@@ -2173,15 +2181,15 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                             isTodaySaleManual: false,
                           }));
                         }}
-                        className="text-[10px] font-bold text-amber-300 underline cursor-pointer inline-flex items-center gap-0.5"
+                        className="text-xs font-bold text-amber-700 underline cursor-pointer inline-flex items-center gap-0.5"
                       >
-                        <RotateCcw className="w-2.5 h-2.5" /> Reset Auto
+                        <RotateCcw className="w-3 h-3" /> Reset Auto
                       </button>
                     )}
                   </div>
-                  <div className="text-[11px] text-neutral-400 tabular-nums mt-0.5">
-                    Cash: <strong className="text-emerald-400">{fmtMoney(hisab.cashSale)}</strong>
-                    {' · '}Credit: <strong className="text-amber-300">{fmtMoney(hisab.creditSale)}</strong>
+                  <div className="text-xs text-slate-600 tabular-nums mt-0.5">
+                    Cash: <strong className="text-emerald-700">{fmtMoney(hisab.cashSale)}</strong>
+                    {' · '}Credit: <strong className="text-amber-700">{fmtMoney(hisab.creditSale)}</strong>
                   </div>
                 </div>
                 <div className="col-span-5">
@@ -2201,50 +2209,50 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         isTodaySaleManual: true,
                       }));
                     }}
-                    className={`w-full text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 rounded-lg border border-emerald-500/40 bg-emerald-950/30 text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
-                      isCurrentDateLocked ? 'opacity-75 cursor-not-allowed' : ''
+                    className={`w-full h-10 lg:h-11 text-right text-base lg:text-lg font-mono font-black tabular-nums px-3 rounded-xl border border-emerald-400 bg-white text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                      isCurrentDateLocked ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''
                     }`}
                   />
                 </div>
               </div>
 
               {/* 3. Credit Recovery (+) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 gap-2">
-                <div className="col-span-1 font-black text-amber-400">3.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 gap-2 bg-emerald-50/35">
+                <div className="col-span-1 font-black text-emerald-700">3.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-neutral-100">Credit Recovery (+)</div>
-                  <div className="text-[10px] font-semibold text-neutral-400">
+                  <div className="font-bold text-slate-900">Credit Recovery (+)</div>
+                  <div className="text-xs font-semibold text-slate-500">
                     Cash recoveries added to physical Total Cash
                   </div>
                 </div>
                 <div
                   data-testid="daily-hisab-credit-receive"
-                  className="col-span-5 text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 text-emerald-400"
+                  className="col-span-5 text-right text-base lg:text-lg font-mono font-black tabular-nums px-2 py-1 text-emerald-700"
                 >
                   + {fmtMoney(hisab.creditReceive)}
                 </div>
               </div>
 
               {/* 4. Bank Received (+) — Withdrawn from Bank into Physical Cash */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 bg-blue-950/20 gap-2">
-                <div className="col-span-1 font-black text-blue-300">4.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 bg-emerald-50/35 gap-2">
+                <div className="col-span-1 font-black text-emerald-700">4.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-blue-200 flex flex-wrap items-center gap-1.5">
+                  <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                     <span>Bank Received (+)</span>
                     {bankLabel !== 'Bank' && (
-                      <span className="text-[10px] text-blue-300">({bankLabel})</span>
+                      <span className="text-xs text-amber-700 font-semibold">({bankLabel})</span>
                     )}
                     <button
                       type="button"
                       data-testid="details-row-edit-bank-recovery-btn"
                       onClick={() => setRenameTarget({ id: 'bank', name: bankLabel })}
                       title="Rename Bank Account"
-                      className="p-0.5 rounded bg-neutral-800 hover:bg-blue-900/50 text-blue-300 border border-blue-500/30 cursor-pointer"
+                      className="p-1 rounded bg-white hover:bg-amber-50 text-amber-700 border border-amber-300 cursor-pointer"
                     >
-                      <Edit3 className="w-3 h-3" />
+                      <Edit3 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="text-[10px] font-semibold text-blue-300/80">
+                  <div className="text-xs font-semibold text-slate-600">
                     {bankLabel} → Cash · − {bankLabel} Bal (Rs. {fmtMoney(hisab.bankBalance)}) · + Total Cash
                   </div>
                 </div>
@@ -2275,31 +2283,31 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         })
                       );
                     }}
-                    className={`w-full text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 rounded-lg border border-blue-500/40 bg-blue-950/30 text-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                      isCurrentDateLocked ? 'opacity-75 cursor-not-allowed' : ''
+                    className={`w-full h-10 lg:h-11 text-right text-base lg:text-lg font-mono font-black tabular-nums px-3 rounded-xl border border-emerald-400 bg-white text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                      isCurrentDateLocked ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''
                     }`}
                   />
                 </div>
               </div>
 
               {/* 5. Easypaisa Received (+) — Withdrawn from Easypaisa/Wallet into Physical Cash */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 bg-teal-950/20 gap-2">
-                <div className="col-span-1 font-black text-teal-300">5.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 bg-emerald-50/35 gap-2">
+                <div className="col-span-1 font-black text-emerald-700">5.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-teal-200 flex flex-wrap items-center gap-1.5">
+                  <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                     <span>Easypaisa Received (+)</span>
-                    <span className="text-[10px] text-teal-300">({easypaisaLabel})</span>
+                    <span className="text-xs text-amber-700 font-semibold">({easypaisaLabel})</span>
                     <button
                       type="button"
                       data-testid="details-row-edit-wallet-received-btn"
                       onClick={() => setRenameTarget({ id: 'easypaisa', name: easypaisaLabel })}
                       title="Rename Wallet (e.g. Easypaisa, JazzCash, Mobile Wallet)"
-                      className="p-0.5 rounded bg-neutral-800 hover:bg-teal-900/50 text-teal-300 border border-teal-500/30 cursor-pointer"
+                      className="p-1 rounded bg-white hover:bg-amber-50 text-amber-700 border border-amber-300 cursor-pointer"
                     >
-                      <Edit3 className="w-3 h-3" />
+                      <Edit3 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="text-[10px] font-semibold text-teal-300/80">
+                  <div className="text-xs font-semibold text-slate-600">
                     {easypaisaLabel} → Cash · − {easypaisaLabel} Bal (Rs. {fmtMoney(hisab.easypaisaBalance)}) · + Total Cash
                   </div>
                 </div>
@@ -2330,150 +2338,150 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         })
                       );
                     }}
-                    className={`w-full text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 rounded-lg border border-teal-500/40 bg-teal-950/30 text-teal-200 focus:outline-none focus:ring-2 focus:ring-teal-500 ${
-                      isCurrentDateLocked ? 'opacity-75 cursor-not-allowed' : ''
+                    className={`w-full h-10 lg:h-11 text-right text-base lg:text-lg font-mono font-black tabular-nums px-3 rounded-xl border border-emerald-400 bg-white text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                      isCurrentDateLocked ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''
                     }`}
                   />
                 </div>
               </div>
 
               {/* 6. Total Cash (=) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2.5 bg-amber-500/15 border-y border-amber-500/40 gap-2">
-                <div className="col-span-1 font-black text-amber-300">6.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3.5 lg:px-4 bg-amber-50 border-y-2 border-amber-300 gap-2">
+                <div className="col-span-1 font-black text-amber-800">6.</div>
                 <div className="col-span-6">
-                  <div className="font-black text-amber-300">Total Cash (=)</div>
-                  <div className="text-[10px] font-semibold text-amber-200/80">
+                  <div className="font-black text-amber-900">Total Cash (=)</div>
+                  <div className="text-xs font-semibold text-amber-800/80">
                     Opening Cash + Today Sale + Credit Recovery + Bank Received + Easypaisa Received
                     {hisab.otherTransfersIntoCash > 0 ? ` + Transfer (${fmtMoney(hisab.otherTransfersIntoCash)})` : ''}
                   </div>
                 </div>
                 <div
                   data-testid="daily-hisab-total-cash"
-                  className="col-span-5 text-right font-mono font-black text-base sm:text-lg tabular-nums px-2 text-amber-300"
+                  className="col-span-5 text-right font-mono font-black text-lg lg:text-xl tabular-nums px-2 text-amber-900"
                 >
                   Rs. {fmtMoney(hisab.totalCash)}
                 </div>
               </div>
 
               {/* 7. Purchase (−) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 gap-2">
-                <div className="col-span-1 font-black text-rose-400">7.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 gap-2 bg-rose-50/35">
+                <div className="col-span-1 font-black text-rose-700">7.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-neutral-100">Purchase (−)</div>
-                  <div className="text-[10px] font-semibold text-neutral-400 tabular-nums">
+                  <div className="font-bold text-slate-900">Purchase (−)</div>
+                  <div className="text-xs font-semibold text-slate-600 tabular-nums">
                     Cash: {fmtMoney(hisab.cashPurchase)}
                     {hisab.purchaseTotal !== hisab.cashPurchase ? ` · All Bills: ${fmtMoney(hisab.purchaseTotal)}` : ''}
                   </div>
                 </div>
                 <div
                   data-testid="daily-hisab-purchase"
-                  className="col-span-5 text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 text-rose-400"
+                  className="col-span-5 text-right text-base lg:text-lg font-mono font-black tabular-nums px-2 py-1 text-rose-700"
                 >
                   − {fmtMoney(hisab.cashPurchase)}
                 </div>
               </div>
 
               {/* 8. Credit / Udhaar (−) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 gap-2">
-                <div className="col-span-1 font-black text-rose-400">8.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 gap-2 bg-rose-50/35">
+                <div className="col-span-1 font-black text-rose-700">8.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-neutral-100">Credit / Udhaar (−)</div>
-                  <div className="text-[10px] font-semibold text-neutral-400 tabular-nums">
+                  <div className="font-bold text-slate-900">Credit / Udhaar (−)</div>
+                  <div className="text-xs font-semibold text-slate-600 tabular-nums">
                     POS Credit: {fmtMoney(hisab.creditSale)} · Cash Qarz: {fmtMoney(hisab.cashCreditGiven)}
                   </div>
                 </div>
                 <div
                   data-testid="daily-hisab-credit"
-                  className="col-span-5 text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 text-rose-400"
+                  className="col-span-5 text-right text-base lg:text-lg font-mono font-black tabular-nums px-2 py-1 text-rose-700"
                 >
                   − {fmtMoney(hisab.creditTodayTotal)}
                 </div>
               </div>
 
               {/* 9. Easypaisa Paid (−) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 gap-2">
-                <div className="col-span-1 font-black text-rose-400">9.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 gap-2 bg-rose-50/35">
+                <div className="col-span-1 font-black text-rose-700">9.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-neutral-100 flex flex-wrap items-center gap-1.5">
+                  <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                     <span>Easypaisa Paid (−)</span>
-                    <span className="text-[10px] text-teal-300">({easypaisaLabel})</span>
+                    <span className="text-xs text-amber-700 font-semibold">({easypaisaLabel})</span>
                     <button
                       type="button"
                       data-testid="details-row-edit-wallet-btn"
                       onClick={() => setRenameTarget({ id: 'easypaisa', name: easypaisaLabel })}
                       title="Rename Wallet (e.g. Easypaisa, JazzCash, Mobile Wallet)"
-                      className="p-0.5 rounded bg-neutral-800 hover:bg-teal-900/50 text-teal-300 border border-teal-500/30 cursor-pointer"
+                      className="p-1 rounded bg-white hover:bg-amber-50 text-amber-700 border border-amber-300 cursor-pointer"
                     >
-                      <Edit3 className="w-3 h-3" />
+                      <Edit3 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="text-[10px] font-semibold text-neutral-400 tabular-nums">
+                  <div className="text-xs font-semibold text-slate-600 tabular-nums">
                     Auto from {easypaisaLabel} Ledger · Bal: Rs. {fmtMoney(hisab.easypaisaBalance)}
                   </div>
                 </div>
                 <div
                   data-testid="daily-hisab-easypaisa"
-                  className="col-span-5 text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 text-rose-400"
+                  className="col-span-5 text-right text-base lg:text-lg font-mono font-black tabular-nums px-2 py-1 text-rose-700"
                 >
                   − {fmtMoney(hisab.easypaisaPaid)}
                 </div>
               </div>
 
               {/* 10. Bank Paid (−) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 gap-2">
-                <div className="col-span-1 font-black text-rose-400">10.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 gap-2 bg-rose-50/35">
+                <div className="col-span-1 font-black text-rose-700">10.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-neutral-100 flex flex-wrap items-center gap-1.5">
+                  <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                     <span>Bank Paid (−)</span>
                     {bankLabel !== 'Bank' && (
-                      <span className="text-[10px] text-blue-300">({bankLabel})</span>
+                      <span className="text-xs text-amber-700 font-semibold">({bankLabel})</span>
                     )}
                     <button
                       type="button"
                       data-testid="details-row-edit-bank-btn"
                       onClick={() => setRenameTarget({ id: 'bank', name: bankLabel })}
                       title="Rename Bank Account"
-                      className="p-0.5 rounded bg-neutral-800 hover:bg-blue-900/50 text-blue-300 border border-blue-500/30 cursor-pointer"
+                      className="p-1 rounded bg-white hover:bg-amber-50 text-amber-700 border border-amber-300 cursor-pointer"
                     >
-                      <Edit3 className="w-3 h-3" />
+                      <Edit3 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="text-[10px] font-semibold text-neutral-400 tabular-nums">
+                  <div className="text-xs font-semibold text-slate-600 tabular-nums">
                     Auto from {bankLabel} Ledger · Bal: Rs. {fmtMoney(hisab.bankBalance)}
                   </div>
                 </div>
                 <div
                   data-testid="daily-hisab-bank"
-                  className="col-span-5 text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 text-rose-400"
+                  className="col-span-5 text-right text-base lg:text-lg font-mono font-black tabular-nums px-2 py-1 text-rose-700"
                 >
                   − {fmtMoney(hisab.bankPaid)}
                 </div>
               </div>
 
               {/* 11. Expenses (−) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 gap-2">
-                <div className="col-span-1 font-black text-rose-400">11.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 gap-2 bg-rose-50/35">
+                <div className="col-span-1 font-black text-rose-700">11.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-neutral-100">Expenses (−)</div>
-                  <div className="text-[10px] font-semibold text-neutral-400 tabular-nums">
+                  <div className="font-bold text-slate-900">Expenses (−)</div>
+                  <div className="text-xs font-semibold text-slate-600 tabular-nums">
                     Cash: {fmtMoney(hisab.cashExpenses)}
                     {hisab.accountExpenses > 0 ? ` · Accts: ${fmtMoney(hisab.accountExpenses)}` : ''}
                   </div>
                 </div>
                 <div
                   data-testid="daily-hisab-expenses"
-                  className="col-span-5 text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 text-rose-400"
+                  className="col-span-5 text-right text-base lg:text-lg font-mono font-black tabular-nums px-2 py-1 text-rose-700"
                 >
                   − {fmtMoney(hisab.cashExpenses)}
                 </div>
               </div>
 
               {/* 12. Kitchen (−) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 gap-2">
-                <div className="col-span-1 font-black text-rose-400">12.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 gap-2 bg-rose-50/35">
+                <div className="col-span-1 font-black text-rose-700">12.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-neutral-100">Kitchen (−)</div>
-                  <div className="text-[10px] font-semibold text-neutral-400">
+                  <div className="font-bold text-slate-900">Kitchen (−)</div>
+                  <div className="text-xs font-semibold text-slate-600">
                     {computed.kitchenItems.length > 0
                       ? `Auto sum of ${computed.kitchenItems.length} Kitchen entries`
                       : 'Auto from Kitchen Details & Expenses'}
@@ -2481,35 +2489,35 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 </div>
                 <div
                   data-testid="daily-hisab-kitchen"
-                  className="col-span-5 text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 text-rose-400"
+                  className="col-span-5 text-right text-base lg:text-lg font-mono font-black tabular-nums px-2 py-1 text-rose-700"
                 >
                   − {fmtMoney(hisab.kitchen)}
                 </div>
               </div>
 
               {/* 13. Re Cash (=) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-neutral-950 gap-2">
+              <div className="grid grid-cols-12 items-center px-3.5 py-3.5 lg:px-4 bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 gap-2">
                 <div className="col-span-1 font-black">13.</div>
                 <div className="col-span-6">
-                  <div className="font-black text-sm sm:text-base">Re Cash (=)</div>
-                  <div className="text-[10px] font-bold text-neutral-900/80">
+                  <div className="font-black text-base lg:text-lg">Re Cash (=)</div>
+                  <div className="text-xs font-bold text-slate-900/80">
                     Total Cash − Pur − Credit − Easypaisa Paid − Bank Paid − Exp − Kitchen
                   </div>
                 </div>
                 <div
                   data-testid="daily-hisab-re-cash"
-                  className="col-span-5 text-right font-mono font-black text-base sm:text-lg tabular-nums px-2"
+                  className="col-span-5 text-right font-mono font-black text-lg lg:text-xl tabular-nums px-2"
                 >
                   Rs. {fmtMoney(hisab.reCash)}
                 </div>
               </div>
 
               {/* 14. P Cash */}
-              <div className="grid grid-cols-12 items-center px-3 py-2 bg-[#151821] gap-2">
-                <div className="col-span-1 font-black text-amber-400">14.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3 lg:px-4 bg-slate-50 gap-2">
+                <div className="col-span-1 font-black text-amber-700">14.</div>
                 <div className="col-span-6">
-                  <div className="font-bold text-white">P Cash</div>
-                  <div className="text-[10px] font-semibold text-amber-300/80">
+                  <div className="font-bold text-slate-900">P Cash</div>
+                  <div className="text-xs font-semibold text-amber-800">
                     Manual physical cash · Next day Opening Cash
                   </div>
                 </div>
@@ -2530,19 +2538,19 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                       const val = raw === '' ? undefined : Math.max(0, parseNumInput(raw));
                       updateCurrentDay((day) => ({ ...day, pCash: val }));
                     }}
-                    className={`w-full text-right text-sm sm:text-base font-mono font-black tabular-nums px-2 py-1 rounded-lg border-2 border-amber-500/60 bg-neutral-950 text-white focus:outline-none focus:border-amber-400 ${
-                      isCurrentDateLocked ? 'opacity-75 cursor-not-allowed' : ''
+                    className={`w-full h-10 lg:h-11 text-right text-base lg:text-lg font-mono font-black tabular-nums px-3 rounded-xl border-2 border-amber-400 bg-white text-slate-900 focus:outline-none focus:border-amber-600 ${
+                      isCurrentDateLocked ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''
                     }`}
                   />
                 </div>
               </div>
 
               {/* 15. Extra (=) */}
-              <div className="grid grid-cols-12 items-center px-3 py-2.5 bg-[#0c0e13] gap-2">
-                <div className="col-span-1 font-black text-amber-400">15.</div>
+              <div className="grid grid-cols-12 items-center px-3.5 py-3.5 lg:px-4 bg-white gap-2">
+                <div className="col-span-1 font-black text-amber-700">15.</div>
                 <div className="col-span-6">
-                  <div className="font-black text-sm text-white">Extra (=)</div>
-                  <div className="text-[10px] font-semibold text-neutral-400">
+                  <div className="font-black text-base text-slate-900">Extra (=)</div>
+                  <div className="text-xs font-semibold text-slate-500">
                     {hisab.hasPCashEntered
                       ? `P Cash (${fmtMoney(hisab.pCash)}) − Re Cash (${fmtMoney(hisab.reCash)})`
                       : 'Enter P Cash above to compute Extra'}
@@ -2550,12 +2558,12 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 </div>
                 <div
                   data-testid="daily-hisab-extra"
-                  className={`col-span-5 text-right font-mono font-black text-base sm:text-lg tabular-nums px-2 ${
+                  className={`col-span-5 text-right font-mono font-black text-lg lg:text-xl tabular-nums px-2 ${
                     !hisab.hasPCashEntered
-                      ? 'text-neutral-500'
+                      ? 'text-slate-400'
                       : hisab.extra >= 0
-                      ? 'text-emerald-400'
-                      : 'text-rose-400'
+                      ? 'text-emerald-700'
+                      : 'text-rose-700'
                   }`}
                 >
                   {hisab.hasPCashEntered ? `Rs. ${hisab.extra > 0 ? '+' : ''}${fmtMoney(hisab.extra)}` : 'Rs. 0'}
@@ -2567,54 +2575,57 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
           {/* PURCHASE DETAILS */}
           <section
             data-testid="section-purchase-details"
-            className="lg:col-span-6 bg-[#11141b] border border-blue-500/40 rounded-2xl overflow-hidden shadow-lg flex flex-col"
+            className="lg:col-span-6 bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md flex flex-col"
           >
-            <div className="bg-blue-950/60 border-b border-blue-500/30 text-white px-4 py-2.5 flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-wide text-blue-200">
+            <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 px-4 py-3 lg:px-5 lg:py-3.5 flex items-center justify-between gap-2">
+              <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
                 2. Purchase Details
               </h2>
-              <span className="text-xs font-mono font-black tabular-nums bg-blue-900/80 text-blue-100 px-2.5 py-0.5 rounded-md">
+              <span className="text-xs lg:text-sm font-mono font-black tabular-nums bg-rose-50 text-rose-700 border border-rose-300 px-3 py-1 rounded-lg">
                 Total: Rs. {fmtMoney(hisab.purchaseTotal)}
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-neutral-950 border-b border-neutral-800 text-neutral-300 font-black">
+            <div
+              onWheel={handleHorizontalWheelScroll}
+              className="overflow-x-auto overflow-y-auto max-h-[460px] hisab-scrollbar-visible"
+            >
+              <table className="w-full min-w-[560px] text-xs lg:text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-100 border-b border-slate-200 text-slate-700 font-black">
                   <tr>
-                    <th className="text-left px-3 py-2">Supplier / Bill</th>
-                    <th className="text-left px-2 py-2">Payment Method / Split</th>
-                    <th className="text-right px-3 py-2">Amount</th>
-                    <th className="w-24 px-2 py-2 text-center">Action</th>
+                    <th className="text-left px-3.5 py-2.5">Supplier / Bill</th>
+                    <th className="text-left px-3 py-2.5">Payment Method / Split</th>
+                    <th className="text-right px-3.5 py-2.5 text-rose-700">Amount</th>
+                    <th className="w-24 px-2 py-2.5 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-800/80">
+                <tbody className="divide-y divide-slate-200">
                   {computed.purchaseItems.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-3 py-5 text-center text-neutral-400 font-semibold">
+                      <td colSpan={4} className="px-4 py-7 text-center text-slate-500 font-semibold">
                         No purchases recorded for {computed.formattedDate}. Add supplier entry below.
                       </td>
                     </tr>
                   ) : (
                     computed.purchaseItems.map((item) => (
-                      <tr key={item.id} className="hover:bg-neutral-800/40">
-                        <td className="px-3 py-2 font-bold text-neutral-100">
+                      <tr key={item.id} className="hover:bg-amber-50/40">
+                        <td className="px-3.5 py-2.5 font-bold text-slate-900">
                           <div>{item.supplierName}</div>
-                          <div className="text-[10px] text-neutral-400 font-semibold">
+                          <div className="text-[11px] text-slate-500 font-semibold">
                             {computed.formattedDate}
                             {item.invoiceNo ? ` · #${item.invoiceNo}` : ''}
                             {item.notes ? ` · ${item.notes}` : ''}
                           </div>
                         </td>
-                        <td className="px-2 py-2 text-[11px] font-semibold text-blue-300">
+                        <td className="px-3 py-2.5 text-xs font-semibold text-amber-800">
                           {item.paymentLabel}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-black tabular-nums text-white">
-                          {fmtMoney(item.amount)}
+                        <td className="px-3.5 py-2.5 text-right font-mono font-black tabular-nums text-rose-700">
+                          − {fmtMoney(item.amount)}
                         </td>
-                        <td className="px-2 py-2 text-center">
+                        <td className="px-2 py-2.5 text-center">
                           {isCurrentDateLocked ? (
-                            <span className="text-[10px] font-bold text-neutral-500">Locked</span>
+                            <span className="text-xs font-bold text-slate-400">Locked</span>
                           ) : (
                             <div className="inline-flex items-center gap-1">
                               {item.source === 'manual' && (
@@ -2631,18 +2642,18 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                     })
                                   }
                                   title="Edit row"
-                                  className="p-1 rounded-md text-amber-300 hover:bg-neutral-800 cursor-pointer"
+                                  className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 cursor-pointer"
                                 >
-                                  <Edit3 className="w-3.5 h-3.5" />
+                                  <Edit3 className="w-4 h-4" />
                                 </button>
                               )}
                               <button
                                 type="button"
                                 onClick={() => handleOpenSplitEditor(item)}
                                 title={`Edit payment split (Cash / ${easypaisaLabel} / ${bankLabel} / Credit)`}
-                                className="p-1 rounded-md text-blue-300 hover:bg-neutral-800 cursor-pointer"
+                                className="p-1.5 rounded-lg text-blue-700 hover:bg-blue-50 cursor-pointer"
                               >
-                                <Split className="w-3.5 h-3.5" />
+                                <Split className="w-4 h-4" />
                               </button>
                               {item.source === 'manual' && (
                                 <button
@@ -2659,9 +2670,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                     })
                                   }
                                   title="Delete row"
-                                  className="p-1 rounded-md text-rose-400 hover:bg-rose-950/60 cursor-pointer"
+                                  className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Trash2 className="w-4 h-4" />
                                 </button>
                               )}
                             </div>
@@ -2674,8 +2685,8 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               </table>
             </div>
 
-            <form onSubmit={handleAddManualPurchase} className="p-3 bg-[#151923] border-t border-neutral-800 space-y-2">
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <form onSubmit={handleAddManualPurchase} className="p-4 bg-slate-50 border-t border-slate-200 space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                 <input
                   type="text"
                   list="details-suppliers-list"
@@ -2683,7 +2694,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   disabled={isCurrentDateLocked}
                   value={purSupplier}
                   onChange={(e) => setPurSupplier(e.target.value)}
-                  className="sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-semibold disabled:opacity-60"
+                  className="sm:col-span-5 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm font-semibold disabled:opacity-60"
                 />
                 <datalist id="details-suppliers-list">
                   {suppliers.map((s) => (
@@ -2696,7 +2707,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   disabled={isCurrentDateLocked}
                   value={purMethod}
                   onChange={(e) => setPurMethod(e.target.value)}
-                  className="sm:col-span-4 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold disabled:opacity-60"
+                  className="sm:col-span-4 h-10 lg:h-11 px-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs lg:text-sm font-bold disabled:opacity-60"
                 >
                   <option value="cash">Cash</option>
                   {store.accounts.map((a) => (
@@ -2717,17 +2728,17 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     disabled={isCurrentDateLocked}
                     value={purAmount}
                     onChange={(e) => setPurAmount(e.target.value)}
-                    className="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold text-right tabular-nums disabled:opacity-60"
+                    className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl border border-rose-300 bg-white text-rose-700 placeholder:text-slate-400 text-xs lg:text-sm font-black text-right tabular-nums disabled:opacity-60"
                   />
                 ) : (
-                  <div className="sm:col-span-3 text-[11px] font-bold text-blue-300 flex items-center justify-end">
+                  <div className="sm:col-span-3 h-10 lg:h-11 text-xs font-bold text-amber-700 flex items-center justify-end">
                     Split Mode Active
                   </div>
                 )}
               </div>
 
               {purMethod === 'split' && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-neutral-950 p-2 rounded-lg border border-neutral-800">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-white p-2.5 rounded-xl border border-amber-300">
                   <input
                     type="number"
                     step="any"
@@ -2736,13 +2747,13 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     disabled={isCurrentDateLocked}
                     value={purSplitCash}
                     onChange={(e) => setPurSplitCash(e.target.value)}
-                    className="px-2 py-1 rounded border border-neutral-700 bg-neutral-900 text-white text-xs font-bold tabular-nums disabled:opacity-60"
+                    className="h-10 px-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 text-xs font-bold tabular-nums disabled:opacity-60"
                   />
                   <select
                     disabled={isCurrentDateLocked}
                     value={purSplitAccountId}
                     onChange={(e) => setPurSplitAccountId(e.target.value)}
-                    className="px-2 py-1 rounded border border-neutral-700 bg-neutral-900 text-white text-xs font-bold disabled:opacity-60"
+                    className="h-10 px-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 text-xs font-bold disabled:opacity-60"
                   >
                     {store.accounts.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -2758,7 +2769,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     disabled={isCurrentDateLocked}
                     value={purSplitAccountAmt}
                     onChange={(e) => setPurSplitAccountAmt(e.target.value)}
-                    className="px-2 py-1 rounded border border-neutral-700 bg-neutral-900 text-white text-xs font-bold tabular-nums disabled:opacity-60"
+                    className="h-10 px-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 text-xs font-bold tabular-nums disabled:opacity-60"
                   />
                   <input
                     type="number"
@@ -2768,26 +2779,26 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     disabled={isCurrentDateLocked}
                     value={purSplitCredit}
                     onChange={(e) => setPurSplitCredit(e.target.value)}
-                    className="px-2 py-1 rounded border border-neutral-700 bg-neutral-900 text-white text-xs font-bold tabular-nums disabled:opacity-60"
+                    className="h-10 px-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 text-xs font-bold tabular-nums disabled:opacity-60"
                   />
                 </div>
               )}
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <input
                   type="text"
                   placeholder="Optional note / bill #"
                   disabled={isCurrentDateLocked}
                   value={purNotes}
                   onChange={(e) => setPurNotes(e.target.value)}
-                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs disabled:opacity-60"
+                  className="flex-1 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={isCurrentDateLocked}
-                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-black flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-10 lg:h-11 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs lg:text-sm font-black flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Supplier
+                  <Plus className="w-4 h-4" /> Add Supplier
                 </button>
               </div>
             </form>
@@ -2797,72 +2808,75 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {/* ================================================================= */}
         {/* BANK RECEIVED (+) & EASYPAISA RECEIVED (+) CASH WITHDRAWAL LOGS   */}
         {/* ================================================================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           {/* BANK RECEIVED (+) DETAILS */}
           <section
             data-testid="section-bank-recovery-details"
-            className="bg-[#11141b] border border-blue-500/40 rounded-2xl overflow-hidden shadow-lg"
+            className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md"
           >
-            <div className="bg-blue-950/60 border-b border-blue-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Landmark className="w-4 h-4 text-blue-300" />
+            <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 px-4 py-3 lg:px-5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Landmark className="w-5 h-5 text-amber-700 shrink-0" />
                 <div>
-                  <h2 className="text-sm font-black text-blue-200 uppercase flex items-center gap-1.5">
+                  <h2 className="text-sm lg:text-base font-black text-slate-900 uppercase flex items-center gap-1.5">
                     <span>Bank Received (+) Details · {bankLabel}</span>
                     <button
                       type="button"
                       onClick={() => setRenameTarget({ id: 'bank', name: bankLabel })}
                       title="Rename Bank Account"
-                      className="p-1 rounded bg-neutral-800 hover:bg-blue-900/50 text-blue-300 cursor-pointer"
+                      className="p-1 rounded bg-white hover:bg-amber-100 text-amber-700 border border-amber-300 cursor-pointer"
                     >
-                      <Edit3 className="w-3 h-3" />
+                      <Edit3 className="w-3.5 h-3.5" />
                     </button>
                   </h2>
-                  <p className="text-[10px] text-blue-300/80 font-semibold">
+                  <p className="text-xs text-slate-600 font-semibold">
                     Withdrawn from {bankLabel} → Physical Cash (− {bankLabel} Ledger · + Total Cash)
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-mono font-black bg-blue-900/80 text-blue-100 px-2.5 py-0.5 rounded-md">
-                Total: Rs. {fmtMoney(hisab.bankRecovery)}
+              <span className="text-xs lg:text-sm font-mono font-black bg-emerald-50 text-emerald-700 border border-emerald-300 px-3 py-1 rounded-lg">
+                Total: + Rs. {fmtMoney(hisab.bankRecovery)}
               </span>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-neutral-950 text-neutral-400 border-b border-neutral-800">
+            <div
+              onWheel={handleHorizontalWheelScroll}
+              className="overflow-x-auto overflow-y-auto max-h-[380px] hisab-scrollbar-visible"
+            >
+              <table className="w-full min-w-[520px] text-xs lg:text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 font-black">
                   <tr>
-                    <th className="text-left px-3 py-2">Date / Time</th>
-                    <th className="text-left px-3 py-2">Details</th>
-                    <th className="text-right px-3 py-2">Amount</th>
-                    <th className="w-16 px-2 py-2 text-center">Action</th>
+                    <th className="text-left px-3.5 py-2.5">Date / Time</th>
+                    <th className="text-left px-3.5 py-2.5">Details</th>
+                    <th className="text-right px-3.5 py-2.5 text-emerald-700">Amount</th>
+                    <th className="w-16 px-2 py-2.5 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-800/80">
+                <tbody className="divide-y divide-slate-200">
                   {computed.bankCashReceivedItems.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-3 py-4 text-center text-neutral-400">
+                      <td colSpan={4} className="px-4 py-6 text-center text-slate-500 font-semibold">
                         No {bankLabel} cash withdrawal entries on {computed.formattedDate}.
                       </td>
                     </tr>
                   ) : (
                     computed.bankCashReceivedItems.map((item) => (
-                      <tr key={item.id} className="hover:bg-neutral-800/40">
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          <div className="font-mono text-neutral-200 font-semibold">{item.formattedDate}</div>
-                          <div className="text-[10px] font-mono text-blue-300/80">{item.formattedTime}</div>
+                      <tr key={item.id} className="hover:bg-amber-50/40">
+                        <td className="px-3.5 py-2.5 whitespace-nowrap">
+                          <div className="font-mono text-slate-900 font-semibold">{item.formattedDate}</div>
+                          <div className="text-[11px] font-mono text-slate-500">{item.formattedTime}</div>
                         </td>
-                        <td className="px-3 py-2 text-neutral-100">
+                        <td className="px-3.5 py-2.5 text-slate-900">
                           <div className="font-bold">{item.details}</div>
-                          <div className="text-[10px] text-blue-300/80 font-semibold">
+                          <div className="text-[11px] text-slate-500 font-semibold">
                             {item.accountName} → Cash Drawer · Staff: {item.staffName}
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-black text-emerald-400 tabular-nums">
+                        <td className="px-3.5 py-2.5 text-right font-mono font-black text-emerald-700 tabular-nums">
                           + Rs. {fmtMoney(item.amount)}
                         </td>
-                        <td className="px-2 py-2 text-center">
+                        <td className="px-2 py-2.5 text-center">
                           {isCurrentDateLocked ? (
-                            <span className="text-[10px] font-bold text-neutral-500">Locked</span>
+                            <span className="text-xs font-bold text-slate-400">Locked</span>
                           ) : (
                             <div className="inline-flex items-center gap-1">
                               <button
@@ -2889,9 +2903,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   }
                                 }}
                                 title="Edit Bank Received entry"
-                                className="p-1 text-amber-300 hover:bg-neutral-800 rounded cursor-pointer"
+                                className="p-1.5 text-amber-700 hover:bg-amber-100 rounded-lg cursor-pointer"
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -2921,9 +2935,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Delete Bank Received entry"
-                                className="p-1 text-rose-400 hover:bg-rose-950/60 rounded cursor-pointer"
+                                className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           )}
@@ -2935,13 +2949,13 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               </table>
             </div>
             {hisab.bankAccountInflows > 0 && (
-              <div className="px-3 py-1.5 bg-blue-950/20 border-t border-blue-500/20 text-[10px] font-semibold text-blue-300/80">
+              <div className="px-4 py-2 bg-amber-50/60 border-t border-amber-200 text-xs font-semibold text-amber-900">
                 Direct {bankLabel} POS/Recovery/Paid deposits credited inside Section 7 ({bankLabel} Details): Rs. {fmtMoney(hisab.bankAccountInflows)}
               </div>
             )}
             <form
               onSubmit={(e) => handleAddAccountCashReceivedEntry('bank', e)}
-              className="p-3 bg-[#151923] border-t border-neutral-800 grid grid-cols-1 sm:grid-cols-12 gap-2"
+              className="p-4 bg-slate-50 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5"
             >
               <input
                 type="text"
@@ -2949,7 +2963,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 disabled={isCurrentDateLocked}
                 value={bankReceivedDetailsInput}
                 onChange={(e) => setBankReceivedDetailsInput(e.target.value)}
-                className="sm:col-span-6 px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-semibold disabled:opacity-60"
+                className="sm:col-span-6 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm font-semibold disabled:opacity-60"
               />
               <input
                 type="number"
@@ -2960,15 +2974,15 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 disabled={isCurrentDateLocked}
                 value={bankReceivedAmtInput}
                 onChange={(e) => setBankReceivedAmtInput(e.target.value)}
-                className="sm:col-span-3 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold text-right tabular-nums disabled:opacity-60"
+                className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl border border-emerald-400 bg-white text-emerald-700 placeholder:text-slate-400 text-xs lg:text-sm font-black text-right tabular-nums disabled:opacity-60"
               />
               <button
                 type="submit"
                 data-testid="bank-received-add-submit"
                 disabled={isCurrentDateLocked}
-                className="sm:col-span-3 py-1.5 px-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-black flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs lg:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
               >
-                <Plus className="w-3.5 h-3.5" /> Add
+                <Plus className="w-4 h-4" /> Add
               </button>
             </form>
           </section>
@@ -2976,68 +2990,71 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
           {/* EASYPAISA RECEIVED (+) DETAILS */}
           <section
             data-testid="section-easypaisa-received-details"
-            className="bg-[#11141b] border border-teal-500/40 rounded-2xl overflow-hidden shadow-lg"
+            className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md"
           >
-            <div className="bg-teal-950/60 border-b border-teal-500/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-teal-300" />
+            <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 px-4 py-3 lg:px-5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Wallet className="w-5 h-5 text-amber-700 shrink-0" />
                 <div>
-                  <h2 className="text-sm font-black text-teal-200 uppercase flex items-center gap-1.5">
+                  <h2 className="text-sm lg:text-base font-black text-slate-900 uppercase flex items-center gap-1.5">
                     <span>Easypaisa Received (+) Details · {easypaisaLabel}</span>
                     <button
                       type="button"
                       onClick={() => setRenameTarget({ id: 'easypaisa', name: easypaisaLabel })}
                       title="Rename Wallet (e.g. Easypaisa, JazzCash, Mobile Wallet)"
-                      className="p-1 rounded bg-neutral-800 hover:bg-teal-900/50 text-teal-300 cursor-pointer"
+                      className="p-1 rounded bg-white hover:bg-amber-100 text-amber-700 border border-amber-300 cursor-pointer"
                     >
-                      <Edit3 className="w-3 h-3" />
+                      <Edit3 className="w-3.5 h-3.5" />
                     </button>
                   </h2>
-                  <p className="text-[10px] text-teal-300/80 font-semibold">
+                  <p className="text-xs text-slate-600 font-semibold">
                     Withdrawn from {easypaisaLabel} → Physical Cash (− {easypaisaLabel} Ledger · + Total Cash)
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-mono font-black bg-teal-900/80 text-teal-100 px-2.5 py-0.5 rounded-md">
-                Total: Rs. {fmtMoney(hisab.easypaisaReceived)}
+              <span className="text-xs lg:text-sm font-mono font-black bg-emerald-50 text-emerald-700 border border-emerald-300 px-3 py-1 rounded-lg">
+                Total: + Rs. {fmtMoney(hisab.easypaisaReceived)}
               </span>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-neutral-950 text-neutral-400 border-b border-neutral-800">
+            <div
+              onWheel={handleHorizontalWheelScroll}
+              className="overflow-x-auto overflow-y-auto max-h-[380px] hisab-scrollbar-visible"
+            >
+              <table className="w-full min-w-[520px] text-xs lg:text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 font-black">
                   <tr>
-                    <th className="text-left px-3 py-2">Date / Time</th>
-                    <th className="text-left px-3 py-2">Details</th>
-                    <th className="text-right px-3 py-2">Amount</th>
-                    <th className="w-16 px-2 py-2 text-center">Action</th>
+                    <th className="text-left px-3.5 py-2.5">Date / Time</th>
+                    <th className="text-left px-3.5 py-2.5">Details</th>
+                    <th className="text-right px-3.5 py-2.5 text-emerald-700">Amount</th>
+                    <th className="w-16 px-2 py-2.5 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-800/80">
+                <tbody className="divide-y divide-slate-200">
                   {computed.easypaisaCashReceivedItems.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-3 py-4 text-center text-neutral-400">
+                      <td colSpan={4} className="px-4 py-6 text-center text-slate-500 font-semibold">
                         No {easypaisaLabel} cash withdrawal entries on {computed.formattedDate}.
                       </td>
                     </tr>
                   ) : (
                     computed.easypaisaCashReceivedItems.map((item) => (
-                      <tr key={item.id} className="hover:bg-neutral-800/40">
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          <div className="font-mono text-neutral-200 font-semibold">{item.formattedDate}</div>
-                          <div className="text-[10px] font-mono text-teal-300/80">{item.formattedTime}</div>
+                      <tr key={item.id} className="hover:bg-amber-50/40">
+                        <td className="px-3.5 py-2.5 whitespace-nowrap">
+                          <div className="font-mono text-slate-900 font-semibold">{item.formattedDate}</div>
+                          <div className="text-[11px] font-mono text-slate-500">{item.formattedTime}</div>
                         </td>
-                        <td className="px-3 py-2 text-neutral-100">
+                        <td className="px-3.5 py-2.5 text-slate-900">
                           <div className="font-bold">{item.details}</div>
-                          <div className="text-[10px] text-teal-300/80 font-semibold">
+                          <div className="text-[11px] text-slate-500 font-semibold">
                             {item.accountName} → Cash Drawer · Staff: {item.staffName}
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-black text-emerald-400 tabular-nums">
+                        <td className="px-3.5 py-2.5 text-right font-mono font-black text-emerald-700 tabular-nums">
                           + Rs. {fmtMoney(item.amount)}
                         </td>
-                        <td className="px-2 py-2 text-center">
+                        <td className="px-2 py-2.5 text-center">
                           {isCurrentDateLocked ? (
-                            <span className="text-[10px] font-bold text-neutral-500">Locked</span>
+                            <span className="text-xs font-bold text-slate-400">Locked</span>
                           ) : (
                             <div className="inline-flex items-center gap-1">
                               <button
@@ -3064,9 +3081,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   }
                                 }}
                                 title="Edit Easypaisa Received entry"
-                                className="p-1 text-amber-300 hover:bg-neutral-800 rounded cursor-pointer"
+                                className="p-1.5 text-amber-700 hover:bg-amber-100 rounded-lg cursor-pointer"
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -3096,9 +3113,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Delete Easypaisa Received entry"
-                                className="p-1 text-rose-400 hover:bg-rose-950/60 rounded cursor-pointer"
+                                className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           )}
@@ -3110,13 +3127,13 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               </table>
             </div>
             {hisab.easypaisaAccountInflows > 0 && (
-              <div className="px-3 py-1.5 bg-teal-950/20 border-t border-teal-500/20 text-[10px] font-semibold text-teal-300/80">
+              <div className="px-4 py-2 bg-amber-50/60 border-t border-amber-200 text-xs font-semibold text-amber-900">
                 Direct {easypaisaLabel} POS/Recovery deposits credited inside Section 6 ({easypaisaLabel} Details): Rs. {fmtMoney(hisab.easypaisaAccountInflows)}
               </div>
             )}
             <form
               onSubmit={(e) => handleAddAccountCashReceivedEntry('easypaisa', e)}
-              className="p-3 bg-[#151923] border-t border-neutral-800 grid grid-cols-1 sm:grid-cols-12 gap-2"
+              className="p-4 bg-slate-50 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5"
             >
               <input
                 type="text"
@@ -3124,7 +3141,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 disabled={isCurrentDateLocked}
                 value={epReceivedDetailsInput}
                 onChange={(e) => setEpReceivedDetailsInput(e.target.value)}
-                className="sm:col-span-6 px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-semibold disabled:opacity-60"
+                className="sm:col-span-6 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm font-semibold disabled:opacity-60"
               />
               <input
                 type="number"
@@ -3135,15 +3152,15 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 disabled={isCurrentDateLocked}
                 value={epReceivedAmtInput}
                 onChange={(e) => setEpReceivedAmtInput(e.target.value)}
-                className="sm:col-span-3 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold text-right tabular-nums disabled:opacity-60"
+                className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl border border-emerald-400 bg-white text-emerald-700 placeholder:text-slate-400 text-xs lg:text-sm font-black text-right tabular-nums disabled:opacity-60"
               />
               <button
                 type="submit"
                 data-testid="easypaisa-received-add-submit"
                 disabled={isCurrentDateLocked}
-                className="sm:col-span-3 py-1.5 px-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-black flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs lg:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
               >
-                <Plus className="w-3.5 h-3.5" /> Add
+                <Plus className="w-4 h-4" /> Add
               </button>
             </form>
           </section>
@@ -3154,55 +3171,58 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {/* ================================================================= */}
         <section
           data-testid="section-daily-sale-details"
-          className="bg-[#11141b] border border-emerald-500/40 rounded-2xl overflow-hidden shadow-lg"
+          className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md"
         >
-          <div className="bg-emerald-950/60 border-b border-emerald-500/30 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm sm:text-base font-black uppercase tracking-wide text-emerald-200">
+          <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 px-4 py-3 lg:px-5 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
               1. Daily Sale Details (Sale App Records)
             </h2>
-            <div className="flex flex-wrap items-center gap-3 text-xs font-mono font-black tabular-nums">
-              <span className="bg-emerald-900/80 px-2.5 py-0.5 rounded-md">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs lg:text-sm font-mono font-black tabular-nums">
+              <span className="bg-slate-100 text-slate-800 border border-slate-300 px-3 py-1 rounded-lg">
                 Invoices: {computed.saleDetailItems.length}
               </span>
-              <span className="bg-emerald-900/80 px-2.5 py-0.5 rounded-md">
-                Auto Total: Rs. {fmtMoney(hisab.todaySaleAuto)}
+              <span className="bg-emerald-50 text-emerald-700 border border-emerald-300 px-3 py-1 rounded-lg">
+                Auto Total: + Rs. {fmtMoney(hisab.todaySaleAuto)}
               </span>
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead className="bg-neutral-950 border-b border-neutral-800 text-neutral-300 font-black">
+          <div
+            onWheel={handleHorizontalWheelScroll}
+            className="overflow-x-auto overflow-y-auto max-h-[420px] hisab-scrollbar-visible"
+          >
+            <table className="w-full min-w-[680px] text-xs lg:text-sm">
+              <thead className="sticky top-0 z-10 bg-slate-100 border-b border-slate-200 text-slate-700 font-black">
                 <tr>
-                  <th className="text-left px-3 py-2">Date / Time</th>
-                  <th className="text-left px-3 py-2">Invoice #</th>
-                  <th className="text-left px-3 py-2">Customer</th>
-                  <th className="text-left px-3 py-2">Description</th>
-                  <th className="text-left px-3 py-2">Payment Method</th>
-                  <th className="text-right px-3 py-2">Amount</th>
+                  <th className="text-left px-4 py-2.5">Date / Time</th>
+                  <th className="text-left px-4 py-2.5">Invoice #</th>
+                  <th className="text-left px-4 py-2.5">Customer</th>
+                  <th className="text-left px-4 py-2.5">Description</th>
+                  <th className="text-left px-4 py-2.5">Payment Method</th>
+                  <th className="text-right px-4 py-2.5 text-emerald-700">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-800/80">
+              <tbody className="divide-y divide-slate-200">
                 {computed.saleDetailItems.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-3 py-4 text-center text-neutral-400 font-semibold">
+                    <td colSpan={6} className="px-4 py-7 text-center text-slate-500 font-semibold">
                       No completed sales recorded in Sale App for {computed.formattedDate}. (Held, cancelled &amp; void bills are automatically excluded.)
                     </td>
                   </tr>
                 ) : (
                   computed.saleDetailItems.map((sale) => (
-                    <tr key={sale.invoiceNumber} className="hover:bg-neutral-800/40">
-                      <td className="px-3 py-2 text-neutral-300 font-semibold whitespace-nowrap">
+                    <tr key={sale.invoiceNumber} className="hover:bg-amber-50/40">
+                      <td className="px-4 py-2.5 text-slate-600 font-semibold whitespace-nowrap">
                         {sale.dateTime}
                       </td>
-                      <td className="px-3 py-2 font-black text-emerald-300 whitespace-nowrap">
+                      <td className="px-4 py-2.5 font-black text-amber-800 whitespace-nowrap">
                         #{sale.invoiceNumber}
                       </td>
-                      <td className="px-3 py-2 font-bold text-white">{sale.customerName}</td>
-                      <td className="px-3 py-2 text-neutral-300">{sale.description}</td>
-                      <td className="px-3 py-2 font-bold text-amber-300">{sale.paymentLabel}</td>
-                      <td className="px-3 py-2 text-right font-mono font-black tabular-nums text-emerald-400">
-                        Rs. {fmtMoney(sale.amount)}
+                      <td className="px-4 py-2.5 font-bold text-slate-900">{sale.customerName}</td>
+                      <td className="px-4 py-2.5 text-slate-700">{sale.description}</td>
+                      <td className="px-4 py-2.5 font-bold text-slate-800">{sale.paymentLabel}</td>
+                      <td className="px-4 py-2.5 text-right font-mono font-black tabular-nums text-emerald-700">
+                        + Rs. {fmtMoney(sale.amount)}
                       </td>
                     </tr>
                   ))
@@ -3215,62 +3235,65 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {/* ================================================================= */}
         {/* ROW 2: 3. QARZ + 4. KARAZ RECEIVE + 5. EXPENSES DETAILS           */}
         {/* ================================================================= */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-start">
           {/* 3. QARZ / CREDIT DETAILS */}
           <section
             data-testid="section-qarz"
-            className="bg-[#11141b] border border-yellow-500/40 rounded-2xl overflow-hidden shadow-lg flex flex-col"
+            className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md flex flex-col"
           >
-            <div className="bg-yellow-500/20 border-b border-yellow-500/30 text-yellow-200 px-4 py-2.5 flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-wide">
+            <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 px-4 py-3 flex items-center justify-between gap-2">
+              <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
                 3. Qarz / Credit Details
               </h2>
-              <span className="text-xs font-mono font-black tabular-nums bg-yellow-500 text-neutral-950 px-2.5 py-0.5 rounded-md">
+              <span className="text-xs lg:text-sm font-mono font-black tabular-nums bg-rose-50 text-rose-700 border border-rose-300 px-3 py-1 rounded-lg">
                 Total: Rs. {fmtMoney(hisab.creditTodayTotal)}
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-neutral-950 border-b border-neutral-800 text-neutral-300 font-black">
+            <div
+              onWheel={handleHorizontalWheelScroll}
+              className="overflow-x-auto overflow-y-auto max-h-[380px] hisab-scrollbar-visible"
+            >
+              <table className="w-full min-w-[440px] text-xs lg:text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-100 border-b border-slate-200 text-slate-700 font-black">
                   <tr>
-                    <th className="text-left px-3 py-2">Customer / Details</th>
-                    <th className="text-right px-3 py-2">Credit</th>
-                    <th className="w-16 px-2 py-2 text-center">Action</th>
+                    <th className="text-left px-3.5 py-2.5">Customer / Details</th>
+                    <th className="text-right px-3.5 py-2.5 text-rose-700">Credit</th>
+                    <th className="w-16 px-2 py-2.5 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-800/80">
+                <tbody className="divide-y divide-slate-200">
                   {computed.qarzItems.length === 0 ? (
                     <tr>
-                      <td colSpan={3} className="px-3 py-4 text-center text-neutral-400 font-semibold">
+                      <td colSpan={3} className="px-4 py-6 text-center text-slate-500 font-semibold">
                         No credit given on {computed.formattedDate}.
                       </td>
                     </tr>
                   ) : (
                     computed.qarzItems.map((q) => (
-                      <tr key={q.id} className="hover:bg-neutral-800/40">
-                        <td className="px-3 py-2">
-                          <div className="font-bold text-white flex flex-wrap items-center gap-1.5">
+                      <tr key={q.id} className="hover:bg-amber-50/40">
+                        <td className="px-3.5 py-2.5">
+                          <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                             <span>{q.customerName}</span>
                             {q.customerDisplayId && (
-                              <span className="font-mono text-[10px] text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded">
+                              <span className="font-mono text-[11px] text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded">
                                 {q.customerDisplayId}
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] text-neutral-400 font-semibold">
+                          <div className="text-[11px] text-slate-500 font-semibold">
                             {computed.formattedDate}
                             {q.time && q.time !== '-' ? ` · ${q.time}` : ''}
                             {q.createdBy ? ` · ${q.createdBy}` : ''} · {q.details}{' '}
                             {q.source !== 'manual' ? '(Auto Sync)' : ''}
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-black tabular-nums text-yellow-300">
-                          {fmtMoney(q.amount)}
+                        <td className="px-3.5 py-2.5 text-right font-mono font-black tabular-nums text-rose-700">
+                          − {fmtMoney(q.amount)}
                         </td>
-                        <td className="px-2 py-2 text-center">
+                        <td className="px-2 py-2.5 text-center">
                           {isCurrentDateLocked ? (
-                            <span className="text-[10px] font-bold text-neutral-500">Locked</span>
+                            <span className="text-xs font-bold text-slate-400">Locked</span>
                           ) : (q.source === 'manual' || (q.source === 'auto_ledger' && Boolean(onSaveLedgerEntry && onDeleteLedgerEntry))) && (
                             <div className="inline-flex items-center gap-1">
                               <button
@@ -3287,9 +3310,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Edit Qarz"
-                                className="p-1 text-amber-300 hover:bg-neutral-800 rounded cursor-pointer"
+                                className="p-1.5 text-amber-700 hover:bg-amber-100 rounded-lg cursor-pointer"
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -3311,9 +3334,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Delete Qarz"
-                                className="p-1 text-rose-400 hover:bg-rose-950/60 rounded cursor-pointer"
+                                className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           )}
@@ -3325,10 +3348,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               </table>
             </div>
 
-            <form onSubmit={handleAddQarz} className="p-3 bg-[#151923] border-t border-neutral-800 space-y-2 relative">
+            <form onSubmit={handleAddQarz} className="p-4 bg-slate-50 border-t border-slate-200 space-y-2.5 relative">
               {selectedQarzCustomerObj && (
-                <div className="flex items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/35 rounded-lg px-2.5 py-1 text-[11px]">
-                  <span className="font-bold text-amber-200 truncate">
+                <div className="flex items-center justify-between gap-2 bg-amber-100 border border-amber-300 rounded-xl px-3 py-1.5 text-xs">
+                  <span className="font-bold text-amber-900 truncate">
                     Selected: {selectedQarzCustomerObj.name} ({selectedQarzCustomerObj.displayId}) · Prev: Rs. {fmtMoney(selectedQarzCustomerObj.remainingBalance)}
                   </span>
                   <button
@@ -3337,7 +3360,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                       setSelectedQarzCustomerId(null);
                       setQarzCustomer('');
                     }}
-                    className="text-amber-300 font-black cursor-pointer shrink-0"
+                    className="text-amber-800 font-black cursor-pointer shrink-0"
                   >
                     Clear
                   </button>
@@ -3357,10 +3380,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                       setSelectedQarzCustomerId(null);
                       setQarzDropdownOpen(true);
                     }}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-semibold disabled:opacity-60"
+                    className="w-full h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm font-semibold disabled:opacity-60"
                   />
                   {!isCurrentDateLocked && qarzDropdownOpen && qarzCustomerMatches.length > 0 && (
-                    <div className="absolute left-0 right-0 bottom-full mb-1 z-30 max-h-48 overflow-y-auto bg-[#0a0b0e] border border-amber-500/50 rounded-xl shadow-2xl divide-y divide-neutral-800">
+                    <div className="absolute left-0 right-0 bottom-full mb-1 z-30 max-h-52 overflow-y-auto bg-white border-2 border-amber-400 rounded-xl shadow-2xl divide-y divide-slate-200">
                       {qarzCustomerMatches.map((c) => (
                         <button
                           key={c.id}
@@ -3371,18 +3394,18 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                             setQarzCustomer(c.name);
                             setQarzDropdownOpen(false);
                           }}
-                          className="w-full text-left px-2.5 py-2 hover:bg-amber-500/15 cursor-pointer text-[11px]"
+                          className="w-full text-left px-3 py-2.5 hover:bg-amber-50 cursor-pointer text-xs"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-white truncate">
+                            <span className="font-bold text-slate-900 truncate">
                               {c.name}{' '}
-                              <span className="font-mono text-amber-300">({c.displayId})</span>
+                              <span className="font-mono text-amber-700">({c.displayId})</span>
                             </span>
-                            <span className="font-mono font-bold text-rose-400 shrink-0">
+                            <span className="font-mono font-bold text-rose-700 shrink-0">
                               Rs. {fmtMoney(c.remainingBalance)}
                             </span>
                           </div>
-                          <div className="text-[10px] text-neutral-400 font-mono truncate">
+                          <div className="text-[11px] text-slate-500 font-mono truncate">
                             {c.phone || 'No mobile'} {c.address ? `· ${c.address}` : ''}
                             {duplicateCustomerNames.has(c.name.trim().toLowerCase()) ? ' · Verify ID' : ''}
                           </div>
@@ -3397,7 +3420,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   disabled={isCurrentDateLocked}
                   value={qarzDetails}
                   onChange={(e) => setQarzDetails(e.target.value)}
-                  className="sm:col-span-4 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs disabled:opacity-60"
+                  className="sm:col-span-4 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm disabled:opacity-60"
                 />
                 <input
                   type="number"
@@ -3407,16 +3430,16 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   disabled={isCurrentDateLocked}
                   value={qarzAmount}
                   onChange={(e) => setQarzAmount(e.target.value)}
-                  className="sm:col-span-3 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold text-right tabular-nums disabled:opacity-60"
+                  className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl border border-rose-300 bg-white text-rose-700 placeholder:text-slate-400 text-xs lg:text-sm font-black text-right tabular-nums disabled:opacity-60"
                 />
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
                   disabled={isCurrentDateLocked}
-                  className="flex-1 py-1.5 rounded-lg bg-yellow-500 hover:bg-yellow-400 text-neutral-950 text-xs font-black flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 h-10 lg:h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs lg:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Qarz Entry
+                  <Plus className="w-4 h-4" /> Add Qarz Entry
                 </button>
                 {onSaveCustomer && (
                   <button
@@ -3429,7 +3452,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                       setQuickNewCustAddress('');
                       setQuickNewCustomerTarget('qarz');
                     }}
-                    className="px-2.5 py-1.5 rounded-lg border border-amber-500/40 bg-neutral-950 hover:bg-neutral-800 text-amber-300 text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-10 lg:h-11 px-3 rounded-xl border border-amber-400 bg-white hover:bg-amber-50 text-amber-800 text-xs font-bold cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     + Customer
                   </button>
@@ -3441,53 +3464,56 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
           {/* 4. KARAZ RECEIVE DETAILS */}
           <section
             data-testid="section-karaz-receive"
-            className="bg-[#11141b] border border-purple-500/40 rounded-2xl overflow-hidden shadow-lg flex flex-col"
+            className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md flex flex-col"
           >
-            <div className="bg-purple-950/60 border-b border-purple-500/30 text-purple-200 px-4 py-2.5 flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-wide">
+            <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 px-4 py-3 flex items-center justify-between gap-2">
+              <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
                 4. Karaz Receive Details
               </h2>
-              <span className="text-xs font-mono font-black tabular-nums bg-purple-800 text-white px-2.5 py-0.5 rounded-md">
-                Cash: Rs. {fmtMoney(hisab.creditReceive)}
+              <span className="text-xs lg:text-sm font-mono font-black tabular-nums bg-emerald-50 text-emerald-700 border border-emerald-300 px-3 py-1 rounded-lg">
+                Cash: + Rs. {fmtMoney(hisab.creditReceive)}
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-neutral-950 border-b border-neutral-800 text-neutral-300 font-black">
+            <div
+              onWheel={handleHorizontalWheelScroll}
+              className="overflow-x-auto overflow-y-auto max-h-[380px] hisab-scrollbar-visible"
+            >
+              <table className="w-full min-w-[460px] text-xs lg:text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-100 border-b border-slate-200 text-slate-700 font-black">
                   <tr>
-                    <th className="text-left px-3 py-2">Customer</th>
-                    <th className="text-left px-2 py-2">Account</th>
-                    <th className="text-right px-3 py-2">Received</th>
-                    <th className="w-16 px-2 py-2 text-center">Action</th>
+                    <th className="text-left px-3.5 py-2.5">Customer</th>
+                    <th className="text-left px-2.5 py-2.5">Account</th>
+                    <th className="text-right px-3.5 py-2.5 text-emerald-700">Received</th>
+                    <th className="w-16 px-2 py-2.5 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-800/80">
+                <tbody className="divide-y divide-slate-200">
                   {computed.karazReceiveItems.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-3 py-4 text-center text-neutral-400 font-semibold">
+                      <td colSpan={4} className="px-4 py-6 text-center text-slate-500 font-semibold">
                         No credit recoveries on {computed.formattedDate}.
                       </td>
                     </tr>
                   ) : (
                     computed.karazReceiveItems.map((k) => (
-                      <tr key={k.id} className="hover:bg-neutral-800/40">
-                        <td className="px-3 py-2">
-                          <div className="font-bold text-white flex flex-wrap items-center gap-1.5">
+                      <tr key={k.id} className="hover:bg-amber-50/40">
+                        <td className="px-3.5 py-2.5">
+                          <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
                             <span>{k.customerName}</span>
                             {k.customerDisplayId && (
-                              <span className="font-mono text-[10px] text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded">
+                              <span className="font-mono text-[11px] text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded">
                                 {k.customerDisplayId}
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] text-neutral-400 font-semibold">
+                          <div className="text-[11px] text-slate-500 font-semibold">
                             {computed.formattedDate}
                             {k.time && k.time !== '-' ? ` · ${k.time}` : ''}
                             {k.createdBy ? ` · ${k.createdBy}` : ''} · {k.details}
                           </div>
                         </td>
-                        <td className="px-2 py-2">
+                        <td className="px-2.5 py-2.5">
                           {k.source === 'auto_ledger' ? (
                             <select
                               aria-label={`Receiving account for ${k.customerName}`}
@@ -3505,7 +3531,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   },
                                 }));
                               }}
-                              className="px-1.5 py-1 rounded border border-purple-500/40 bg-neutral-950 text-[11px] font-bold text-purple-200 disabled:opacity-60"
+                              className="h-9 px-2 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 disabled:opacity-60"
                             >
                               {paymentAccountOptions.map((opt) => (
                                 <option key={opt.id} value={opt.id}>
@@ -3514,18 +3540,18 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                               ))}
                             </select>
                           ) : (
-                            <span className="text-[11px] font-bold text-purple-300">
+                            <span className="text-xs font-bold text-amber-800">
                               {paymentAccountOptions.find((o) => o.id === k.receiveToAccountId)?.label ||
                                 k.receiveToAccountId}
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-black tabular-nums text-purple-300">
-                          {fmtMoney(k.amount)}
+                        <td className="px-3.5 py-2.5 text-right font-mono font-black tabular-nums text-emerald-700">
+                          + {fmtMoney(k.amount)}
                         </td>
-                        <td className="px-2 py-2 text-center">
+                        <td className="px-2 py-2.5 text-center">
                           {isCurrentDateLocked ? (
-                            <span className="text-[10px] font-bold text-neutral-500">Locked</span>
+                            <span className="text-xs font-bold text-slate-400">Locked</span>
                           ) : (k.source === 'manual' || (k.source === 'auto_ledger' && Boolean(onSaveLedgerEntry && onDeleteLedgerEntry))) && (
                             <div className="inline-flex items-center gap-1">
                               <button
@@ -3543,9 +3569,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Edit Karaz Receive"
-                                className="p-1 text-amber-300 hover:bg-neutral-800 rounded cursor-pointer"
+                                className="p-1.5 text-amber-700 hover:bg-amber-100 rounded-lg cursor-pointer"
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -3567,9 +3593,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Delete Karaz Receive"
-                                className="p-1 text-rose-400 hover:bg-rose-950/60 rounded cursor-pointer"
+                                className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           )}
@@ -3581,10 +3607,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               </table>
             </div>
 
-            <form onSubmit={handleAddKarazReceive} className="p-3 bg-[#151923] border-t border-neutral-800 space-y-2 relative">
+            <form onSubmit={handleAddKarazReceive} className="p-4 bg-slate-50 border-t border-slate-200 space-y-2.5 relative">
               {selectedKarazCustomerObj && (
-                <div className="flex items-center justify-between gap-2 bg-purple-500/10 border border-purple-500/35 rounded-lg px-2.5 py-1 text-[11px]">
-                  <span className="font-bold text-purple-200 truncate">
+                <div className="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-300 rounded-xl px-3 py-1.5 text-xs">
+                  <span className="font-bold text-emerald-900 truncate">
                     Selected: {selectedKarazCustomerObj.name} ({selectedKarazCustomerObj.displayId}) · Due: Rs. {fmtMoney(selectedKarazCustomerObj.remainingBalance)}
                   </span>
                   <button
@@ -3593,7 +3619,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                       setSelectedKarazCustomerId(null);
                       setKarazCustomer('');
                     }}
-                    className="text-purple-300 font-black cursor-pointer shrink-0"
+                    className="text-emerald-800 font-black cursor-pointer shrink-0"
                   >
                     Clear
                   </button>
@@ -3613,10 +3639,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                       setSelectedKarazCustomerId(null);
                       setKarazDropdownOpen(true);
                     }}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-semibold disabled:opacity-60"
+                    className="w-full h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm font-semibold disabled:opacity-60"
                   />
                   {!isCurrentDateLocked && karazDropdownOpen && karazCustomerMatches.length > 0 && (
-                    <div className="absolute left-0 right-0 bottom-full mb-1 z-30 max-h-48 overflow-y-auto bg-[#0a0b0e] border border-purple-500/50 rounded-xl shadow-2xl divide-y divide-neutral-800">
+                    <div className="absolute left-0 right-0 bottom-full mb-1 z-30 max-h-52 overflow-y-auto bg-white border-2 border-amber-400 rounded-xl shadow-2xl divide-y divide-slate-200">
                       {karazCustomerMatches.map((c) => (
                         <button
                           key={c.id}
@@ -3627,18 +3653,18 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                             setKarazCustomer(c.name);
                             setKarazDropdownOpen(false);
                           }}
-                          className="w-full text-left px-2.5 py-2 hover:bg-purple-500/15 cursor-pointer text-[11px]"
+                          className="w-full text-left px-3 py-2.5 hover:bg-amber-50 cursor-pointer text-xs"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-white truncate">
+                            <span className="font-bold text-slate-900 truncate">
                               {c.name}{' '}
-                              <span className="font-mono text-amber-300">({c.displayId})</span>
+                              <span className="font-mono text-amber-700">({c.displayId})</span>
                             </span>
-                            <span className="font-mono font-bold text-rose-400 shrink-0">
+                            <span className="font-mono font-bold text-rose-700 shrink-0">
                               Rs. {fmtMoney(c.remainingBalance)}
                             </span>
                           </div>
-                          <div className="text-[10px] text-neutral-400 font-mono truncate">
+                          <div className="text-[11px] text-slate-500 font-mono truncate">
                             {c.phone || 'No mobile'} {c.address ? `· ${c.address}` : ''}
                             {duplicateCustomerNames.has(c.name.trim().toLowerCase()) ? ' · Verify ID' : ''}
                           </div>
@@ -3652,7 +3678,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   disabled={isCurrentDateLocked}
                   value={karazAccountId}
                   onChange={(e) => setKarazAccountId(e.target.value)}
-                  className="sm:col-span-4 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold disabled:opacity-60"
+                  className="sm:col-span-4 h-10 lg:h-11 px-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs lg:text-sm font-bold disabled:opacity-60"
                 >
                   {paymentAccountOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -3668,7 +3694,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   disabled={isCurrentDateLocked}
                   value={karazAmount}
                   onChange={(e) => setKarazAmount(e.target.value)}
-                  className="sm:col-span-3 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold text-right tabular-nums disabled:opacity-60"
+                  className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl border border-emerald-400 bg-white text-emerald-700 placeholder:text-slate-400 text-xs lg:text-sm font-black text-right tabular-nums disabled:opacity-60"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -3678,7 +3704,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   disabled={isCurrentDateLocked}
                   value={karazDetails}
                   onChange={(e) => setKarazDetails(e.target.value)}
-                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs disabled:opacity-60"
+                  className="flex-1 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm disabled:opacity-60"
                 />
                 {onSaveCustomer && (
                   <button
@@ -3691,7 +3717,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                       setQuickNewCustAddress('');
                       setQuickNewCustomerTarget('karaz');
                     }}
-                    className="px-2 py-1.5 rounded-lg border border-purple-500/40 bg-neutral-950 hover:bg-neutral-800 text-purple-200 text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-10 lg:h-11 px-3 rounded-xl border border-amber-400 bg-white hover:bg-amber-50 text-amber-800 text-xs font-bold cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     + Customer
                   </button>
@@ -3699,9 +3725,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 <button
                   type="submit"
                   disabled={isCurrentDateLocked}
-                  className="px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-xs font-black flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-10 lg:h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs lg:text-sm font-black flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Receive
+                  <Plus className="w-4 h-4" /> Add Receive
                 </button>
               </div>
             </form>
@@ -3710,45 +3736,48 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
           {/* 5. EXPENSES DETAILS */}
           <section
             data-testid="section-expenses"
-            className="bg-[#11141b] border border-emerald-500/40 rounded-2xl overflow-hidden shadow-lg flex flex-col"
+            className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md flex flex-col"
           >
-            <div className="bg-emerald-950/60 border-b border-emerald-500/30 text-emerald-200 px-4 py-2.5 flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-wide">
+            <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 px-4 py-3 flex items-center justify-between gap-2">
+              <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
                 5. Expenses Details
               </h2>
-              <span className="text-xs font-mono font-black tabular-nums bg-emerald-800 text-white px-2.5 py-0.5 rounded-md">
-                Total: Rs. {fmtMoney(hisab.expensesTotal)}
+              <span className="text-xs lg:text-sm font-mono font-black tabular-nums bg-rose-50 text-rose-700 border border-rose-300 px-3 py-1 rounded-lg">
+                Total: − Rs. {fmtMoney(hisab.expensesTotal)}
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-neutral-950 border-b border-neutral-800 text-neutral-300 font-black">
+            <div
+              onWheel={handleHorizontalWheelScroll}
+              className="overflow-x-auto overflow-y-auto max-h-[380px] hisab-scrollbar-visible"
+            >
+              <table className="w-full min-w-[460px] text-xs lg:text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-100 border-b border-slate-200 text-slate-700 font-black">
                   <tr>
-                    <th className="text-left px-3 py-2">Expense Name</th>
-                    <th className="text-left px-2 py-2">Paid From</th>
-                    <th className="text-right px-3 py-2">Amount</th>
-                    <th className="w-16 px-2 py-2 text-center">Action</th>
+                    <th className="text-left px-3.5 py-2.5">Expense Name</th>
+                    <th className="text-left px-2.5 py-2.5">Paid From</th>
+                    <th className="text-right px-3.5 py-2.5 text-rose-700">Amount</th>
+                    <th className="w-16 px-2 py-2.5 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-800/80">
+                <tbody className="divide-y divide-slate-200">
                   {computed.expenseItems.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-3 py-4 text-center text-neutral-400 font-semibold">
+                      <td colSpan={4} className="px-4 py-6 text-center text-slate-500 font-semibold">
                         No expenses on {computed.formattedDate}.
                       </td>
                     </tr>
                   ) : (
                     computed.expenseItems.map((ex) => (
-                      <tr key={ex.id} className="hover:bg-neutral-800/40">
-                        <td className="px-3 py-2">
-                          <div className="font-bold text-white">{ex.name}</div>
-                          <div className="text-[10px] text-neutral-400">
+                      <tr key={ex.id} className="hover:bg-amber-50/40">
+                        <td className="px-3.5 py-2.5">
+                          <div className="font-bold text-slate-900">{ex.name}</div>
+                          <div className="text-[11px] text-slate-500">
                             {computed.formattedDate}
                             {ex.notes ? ` · ${ex.notes}` : ''}
                           </div>
                         </td>
-                        <td className="px-2 py-2">
+                        <td className="px-2.5 py-2.5">
                           {ex.source === 'auto_expense' ? (
                             <select
                               aria-label={`Paid from for ${ex.name}`}
@@ -3766,7 +3795,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   },
                                 }));
                               }}
-                              className="px-1.5 py-1 rounded border border-emerald-500/40 bg-neutral-950 text-[11px] font-bold text-emerald-200 disabled:opacity-60"
+                              className="h-9 px-2 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 disabled:opacity-60"
                             >
                               {paymentAccountOptions.map((opt) => (
                                 <option key={opt.id} value={opt.id}>
@@ -3775,18 +3804,18 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                               ))}
                             </select>
                           ) : (
-                            <span className="text-[11px] font-bold text-emerald-300">
+                            <span className="text-xs font-bold text-amber-800">
                               {paymentAccountOptions.find((o) => o.id === ex.paidFromAccountId)?.label ||
                                 ex.paidFromAccountId}
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-black tabular-nums text-emerald-300">
-                          {fmtMoney(ex.amount)}
+                        <td className="px-3.5 py-2.5 text-right font-mono font-black tabular-nums text-rose-700">
+                          − {fmtMoney(ex.amount)}
                         </td>
-                        <td className="px-2 py-2 text-center">
+                        <td className="px-2 py-2.5 text-center">
                           {isCurrentDateLocked ? (
-                            <span className="text-[10px] font-bold text-neutral-500">Locked</span>
+                            <span className="text-xs font-bold text-slate-400">Locked</span>
                           ) : ex.source === 'manual' && (
                             <div className="inline-flex items-center gap-1">
                               <button
@@ -3801,9 +3830,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Edit Expense"
-                                className="p-1 text-amber-300 hover:bg-neutral-800 rounded cursor-pointer"
+                                className="p-1.5 text-amber-700 hover:bg-amber-100 rounded-lg cursor-pointer"
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -3819,9 +3848,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Delete Expense"
-                                className="p-1 text-rose-400 hover:bg-rose-950/60 rounded cursor-pointer"
+                                className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           )}
@@ -3833,7 +3862,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               </table>
             </div>
 
-            <form onSubmit={handleAddExpense} className="p-3 bg-[#151923] border-t border-neutral-800 space-y-2">
+            <form onSubmit={handleAddExpense} className="p-4 bg-slate-50 border-t border-slate-200 space-y-2.5">
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                 <input
                   type="text"
@@ -3841,14 +3870,14 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   disabled={isCurrentDateLocked}
                   value={expName}
                   onChange={(e) => setExpName(e.target.value)}
-                  className="sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-semibold disabled:opacity-60"
+                  className="sm:col-span-5 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm font-semibold disabled:opacity-60"
                 />
                 <select
                   aria-label="Expense Paid From"
                   disabled={isCurrentDateLocked}
                   value={expAccountId}
                   onChange={(e) => setExpAccountId(e.target.value)}
-                  className="sm:col-span-4 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold disabled:opacity-60"
+                  className="sm:col-span-4 h-10 lg:h-11 px-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs lg:text-sm font-bold disabled:opacity-60"
                 >
                   {paymentAccountOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -3864,15 +3893,15 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   disabled={isCurrentDateLocked}
                   value={expAmount}
                   onChange={(e) => setExpAmount(e.target.value)}
-                  className="sm:col-span-3 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold text-right tabular-nums disabled:opacity-60"
+                  className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl border border-rose-300 bg-white text-rose-700 placeholder:text-slate-400 text-xs lg:text-sm font-black text-right tabular-nums disabled:opacity-60"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isCurrentDateLocked}
-                className="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full h-10 lg:h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs lg:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
               >
-                <Plus className="w-3.5 h-3.5" /> Add Expense
+                <Plus className="w-4 h-4" /> Add Expense
               </button>
             </form>
           </section>
@@ -3887,7 +3916,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {/* ================================================================= */}
         {/* ROW 3: SEPARATE 6. EASYPAISA & 7. BANK DETAILS (6 METRICS EACH)   */}
         {/* ================================================================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           {computed.accountOrder.map((acctId) => {
             const summary = computed.accountsSummary[acctId];
             if (!summary) return null;
@@ -3907,21 +3936,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
             const isBank = account.kind === 'bank';
             const sectionNum = isEasypaisa ? '6. ' : isBank ? '7. ' : '';
 
-            const borderCls = isEasypaisa
-              ? 'border-teal-500/50'
-              : isBank
-              ? 'border-blue-500/50'
-              : 'border-amber-500/40';
-            const headerCls = isEasypaisa
-              ? 'bg-teal-950/70 text-teal-100 border-b border-teal-500/30'
-              : isBank
-              ? 'bg-blue-950/70 text-blue-100 border-b border-blue-500/30'
-              : 'bg-[#171b24] text-amber-200 border-b border-amber-500/30';
-            const btnCls = isEasypaisa
-              ? 'bg-teal-600 hover:bg-teal-500 text-white'
-              : isBank
-              ? 'bg-blue-700 hover:bg-blue-600 text-white'
-              : 'bg-amber-500 hover:bg-amber-400 text-neutral-950';
+            const borderCls = 'border-2 border-amber-400/75';
+            const headerCls = 'bg-gradient-to-r from-amber-50 via-white to-amber-50 text-slate-900 border-b border-amber-300';
+            const btnCls = 'bg-amber-500 hover:bg-amber-400 text-slate-950';
 
             const draft = acctRowDrafts[acctId] || { details: '', received: '', paid: '' };
 
@@ -3929,20 +3946,20 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               <section
                 key={acctId}
                 data-testid={`section-account-${acctId}`}
-                className={`bg-[#11141b] border ${borderCls} rounded-2xl overflow-hidden shadow-lg flex flex-col`}
+                className={`bg-white ${borderCls} rounded-2xl overflow-hidden shadow-md flex flex-col`}
               >
-                <div className={`${headerCls} px-4 py-2.5 flex flex-wrap items-center justify-between gap-2`}>
+                <div className={`${headerCls} px-4 py-3 lg:px-5 flex flex-wrap items-center justify-between gap-2`}>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm sm:text-base font-black uppercase tracking-wide">
+                    <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
                       {sectionNum}{account.name} Details
                     </h2>
                     <button
                       type="button"
                       onClick={() => setRenameTarget({ id: account.id, name: account.name })}
                       title="Rename wallet/account label (e.g. JazzCash, HBL)"
-                      className="p-1 rounded bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-700 border border-amber-300 cursor-pointer"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-4 h-4" />
                     </button>
                     {account.kind === 'custom' && (
                       <button
@@ -3961,26 +3978,26 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                           })
                         }
                         title="Remove custom account"
-                        className="p-1 rounded bg-white/10 hover:bg-rose-600 text-white cursor-pointer"
+                        className="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-black tabular-nums">
-                    <span className="bg-black/40 px-2.5 py-1 rounded-md text-rose-300">
+                  <div className="flex flex-wrap items-center gap-2 text-xs lg:text-sm font-mono font-black tabular-nums">
+                    <span className="bg-rose-50 border border-rose-300 px-3 py-1 rounded-lg text-rose-700">
                       Daily Paid (− Cash): Rs. {fmtMoney(dailyMinusAmount)}
                     </span>
-                    <span className="bg-amber-500/20 px-2.5 py-1 rounded-md text-amber-300">
+                    <span className="bg-amber-100 border border-amber-300 px-3 py-1 rounded-lg text-amber-900">
                       Balance: Rs. {fmtMoney(currentBalance)}
                     </span>
                   </div>
                 </div>
 
                 {/* 6-Field Account Balance Formula Strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 px-3 py-2.5 bg-[#0d1016] border-b border-neutral-800 text-xs">
-                  <div className="bg-neutral-950 border border-neutral-800 rounded-lg p-2">
-                    <div className="text-[10px] font-bold text-neutral-400 uppercase flex items-center justify-between gap-1">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs lg:text-sm">
+                  <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs">
+                    <div className="text-[11px] font-bold text-slate-500 uppercase flex items-center justify-between gap-1">
                       <span>Opening Balance</span>
                       {isOpeningManual && !isCurrentDateLocked && (
                         <button
@@ -3993,7 +4010,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                               return { ...day, accountOpeningOverrides: nextOv };
                             });
                           }}
-                          className="text-[10px] text-amber-300 underline cursor-pointer"
+                          className="text-xs text-amber-700 underline cursor-pointer"
                         >
                           Auto
                         </button>
@@ -4021,38 +4038,38 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                           },
                         }));
                       }}
-                      className="mt-1 w-full px-2 py-1 rounded border border-neutral-700 bg-neutral-900 text-white font-mono font-black tabular-nums text-xs disabled:opacity-60"
+                      className="mt-1.5 w-full h-9 px-2.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 font-mono font-black tabular-nums text-xs lg:text-sm disabled:opacity-60"
                     />
                   </div>
-                  <div className="bg-neutral-950 border border-neutral-800 rounded-lg p-2 flex flex-col justify-center">
-                    <span className="text-[10px] font-bold text-emerald-400 uppercase">Paid / In (+)</span>
-                    <strong className="text-sm font-mono font-black tabular-nums text-emerald-400 mt-0.5">
+                  <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 flex flex-col justify-center">
+                    <span className="text-[11px] font-bold text-emerald-700 uppercase">Paid / In (+)</span>
+                    <strong className="text-sm lg:text-base font-mono font-black tabular-nums text-emerald-700 mt-1">
                       + Rs. {fmtMoney(balancePlusTotal)}
                     </strong>
                   </div>
-                  <div className="bg-neutral-950 border border-neutral-800 rounded-lg p-2 flex flex-col justify-center">
-                    <span className="text-[10px] font-bold text-rose-400 uppercase">Received / Out (−)</span>
-                    <strong className="text-sm font-mono font-black tabular-nums text-rose-400 mt-0.5">
+                  <div className="bg-rose-50/70 border border-rose-200 rounded-xl p-2.5 flex flex-col justify-center">
+                    <span className="text-[11px] font-bold text-rose-700 uppercase">Received / Out (−)</span>
+                    <strong className="text-sm lg:text-base font-mono font-black tabular-nums text-rose-700 mt-1">
                       − Rs. {fmtMoney(balanceMinusTotal)}
                     </strong>
                   </div>
-                  <div className="bg-neutral-950 border border-neutral-800 rounded-lg p-2 flex flex-col justify-center">
-                    <span className="text-[10px] font-bold text-blue-300 uppercase">Transfer In (+)</span>
-                    <strong className="text-sm font-mono font-black tabular-nums text-blue-300 mt-0.5">
+                  <div className="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col justify-center">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase">Transfer In (+)</span>
+                    <strong className="text-sm lg:text-base font-mono font-black tabular-nums text-emerald-700 mt-1">
                       Rs. {fmtMoney(transferIn)}
                     </strong>
                   </div>
-                  <div className="bg-neutral-950 border border-neutral-800 rounded-lg p-2 flex flex-col justify-center">
-                    <span className="text-[10px] font-bold text-orange-300 uppercase">Transfer Out (−)</span>
-                    <strong className="text-sm font-mono font-black tabular-nums text-orange-300 mt-0.5">
+                  <div className="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col justify-center">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase">Transfer Out (−)</span>
+                    <strong className="text-sm lg:text-base font-mono font-black tabular-nums text-rose-700 mt-1">
                       Rs. {fmtMoney(transferOut)}
                     </strong>
                   </div>
-                  <div className="bg-amber-500/15 border border-amber-500/40 rounded-lg p-2 flex flex-col justify-center">
-                    <span className="text-[10px] font-bold text-amber-300 uppercase">Current Balance</span>
+                  <div className="bg-amber-50 border-2 border-amber-300 rounded-xl p-2.5 flex flex-col justify-center">
+                    <span className="text-[11px] font-bold text-amber-800 uppercase">Current Balance</span>
                     <strong
                       data-testid={`account-current-balance-${acctId}`}
-                      className="text-sm font-mono font-black tabular-nums text-amber-300 mt-0.5"
+                      className="text-base lg:text-lg font-mono font-black tabular-nums text-amber-900 mt-1"
                     >
                       Rs. {fmtMoney(currentBalance)}
                     </strong>
@@ -4060,44 +4077,47 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 </div>
 
                 {/* Account Transactions Table */}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead className="bg-neutral-950 border-b border-neutral-800 text-neutral-300 font-black">
+                <div
+                  onWheel={handleHorizontalWheelScroll}
+                  className="overflow-x-auto overflow-y-auto max-h-[380px] hisab-scrollbar-visible"
+                >
+                  <table className="w-full min-w-[540px] text-xs lg:text-sm">
+                    <thead className="sticky top-0 z-10 bg-slate-100 border-b border-slate-200 text-slate-700 font-black">
                       <tr>
-                        <th className="text-left px-3 py-2">Transaction Details</th>
-                        <th className="text-right px-2 py-2 text-emerald-400">Paid (+ In)</th>
-                        <th className="text-right px-3 py-2 text-rose-400">Received (− Out)</th>
-                        <th className="w-16 px-2 py-2 text-center">Action</th>
+                        <th className="text-left px-3.5 py-2.5">Transaction Details</th>
+                        <th className="text-right px-2.5 py-2.5 text-emerald-700">Paid (+ In)</th>
+                        <th className="text-right px-3.5 py-2.5 text-rose-700">Received (− Out)</th>
+                        <th className="w-16 px-2 py-2.5 text-center">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-800/80">
+                    <tbody className="divide-y divide-slate-200">
                       {rows.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="px-3 py-4 text-center text-neutral-400 font-semibold">
+                          <td colSpan={4} className="px-4 py-6 text-center text-slate-500 font-semibold">
                             No {account.name} transactions for {computed.formattedDate}.
                           </td>
                         </tr>
                       ) : (
                         rows.map((r) => (
-                          <tr key={r.id} className="hover:bg-neutral-800/40">
-                            <td className="px-3 py-2">
-                              <div className="font-bold text-white">{r.details}</div>
-                              <div className="text-[10px] text-neutral-400 font-semibold">
+                          <tr key={r.id} className="hover:bg-amber-50/40">
+                            <td className="px-3.5 py-2.5">
+                              <div className="font-bold text-slate-900">{r.details}</div>
+                              <div className="text-[11px] text-slate-500 font-semibold">
                                 {computed.formattedDate}
                                 {r.createdAt ? ` · ${formatLocalTimeFromIso(r.createdAt)}` : ''}
                                 {r.createdBy ? ` · Staff: ${r.createdBy}` : ''}
                                 {r.notes ? ` · ${r.notes}` : ''}
                               </div>
                             </td>
-                            <td className="px-2 py-2 text-right font-mono font-black tabular-nums text-emerald-400">
+                            <td className="px-2.5 py-2.5 text-right font-mono font-black tabular-nums text-emerald-700">
                               {r.balanceDelta > 0 ? `+ ${fmtMoney(r.balanceDelta)}` : '-'}
                             </td>
-                            <td className="px-3 py-2 text-right font-mono font-black tabular-nums text-rose-400">
+                            <td className="px-3.5 py-2.5 text-right font-mono font-black tabular-nums text-rose-700">
                               {r.balanceDelta < 0 ? `− ${fmtMoney(Math.abs(r.balanceDelta))}` : '-'}
                             </td>
-                            <td className="px-2 py-2 text-center">
+                            <td className="px-2 py-2.5 text-center">
                               {isCurrentDateLocked ? (
-                                <span className="text-[10px] font-bold text-neutral-500">Locked</span>
+                                <span className="text-xs font-bold text-slate-400">Locked</span>
                               ) : r.source === 'manual' && r.rawManual ? (
                                 <div className="inline-flex items-center gap-1">
                                   <button
@@ -4113,9 +4133,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                       })
                                     }
                                     title="Edit entry"
-                                    className="p-1 text-amber-300 hover:bg-neutral-800 rounded cursor-pointer"
+                                    className="p-1.5 text-amber-700 hover:bg-amber-100 rounded-lg cursor-pointer"
                                   >
-                                    <Edit3 className="w-3.5 h-3.5" />
+                                    <Edit3 className="w-4 h-4" />
                                   </button>
                                   <button
                                     type="button"
@@ -4133,9 +4153,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                       })
                                     }
                                     title="Delete entry"
-                                    className="p-1 text-rose-400 hover:bg-rose-950/60 rounded cursor-pointer"
+                                    className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                                   >
-                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <Trash2 className="w-4 h-4" />
                                   </button>
                                 </div>
                               ) : (r.source === 'transfer_in' || r.source === 'transfer_out') && r.rawTransfer ? (
@@ -4153,9 +4173,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                       })
                                     }
                                     title="Edit transfer"
-                                    className="p-1 text-amber-300 hover:bg-neutral-800 rounded cursor-pointer"
+                                    className="p-1.5 text-amber-700 hover:bg-amber-100 rounded-lg cursor-pointer"
                                   >
-                                    <Edit3 className="w-3.5 h-3.5" />
+                                    <Edit3 className="w-4 h-4" />
                                   </button>
                                   <button
                                     type="button"
@@ -4178,9 +4198,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                       })
                                     }
                                     title="Delete transfer"
-                                    className="p-1 text-rose-400 hover:bg-rose-950/60 rounded cursor-pointer"
+                                    className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                                   >
-                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <Trash2 className="w-4 h-4" />
                                   </button>
                                 </div>
                               ) : null}
@@ -4189,13 +4209,13 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         ))
                       )}
                     </tbody>
-                    <tfoot className="bg-neutral-950 border-t border-neutral-700 font-black">
+                    <tfoot className="bg-slate-100 border-t border-slate-300 font-black">
                       <tr>
-                        <td className="px-3 py-2 text-neutral-200">Daily Totals (incl. Transfers)</td>
-                        <td className="px-2 py-2 text-right font-mono tabular-nums text-emerald-400">
+                        <td className="px-3.5 py-2.5 text-slate-900">Daily Totals (incl. Transfers)</td>
+                        <td className="px-2.5 py-2.5 text-right font-mono tabular-nums text-emerald-700">
                           + {fmtMoney(balancePlusTotal)}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums text-rose-400">
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-rose-700">
                           − {fmtMoney(balanceMinusTotal)}
                         </td>
                         <td></td>
@@ -4207,7 +4227,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 {/* Add Account Transaction Form */}
                 <form
                   onSubmit={(e) => handleAddAccountTx(acctId, e)}
-                  className="p-3 border-t border-neutral-800 bg-[#151923] grid grid-cols-1 sm:grid-cols-12 gap-2"
+                  className="p-4 border-t border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-12 gap-2.5"
                 >
                   <input
                     type="text"
@@ -4220,7 +4240,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         [acctId]: { ...draft, details: e.target.value },
                       }))
                     }
-                    className="sm:col-span-5 px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-semibold disabled:opacity-60"
+                    className="sm:col-span-5 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm font-semibold disabled:opacity-60"
                   />
                   <input
                     type="number"
@@ -4235,7 +4255,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         [acctId]: { ...draft, paid: e.target.value },
                       }))
                     }
-                    className="sm:col-span-2 px-2 py-1.5 rounded-lg border border-emerald-500/40 bg-neutral-950 text-emerald-300 text-xs font-bold text-right tabular-nums disabled:opacity-60"
+                    className="sm:col-span-2 h-10 lg:h-11 px-2.5 rounded-xl border border-emerald-400 bg-white text-emerald-700 placeholder:text-slate-400 text-xs lg:text-sm font-black text-right tabular-nums disabled:opacity-60"
                   />
                   <input
                     type="number"
@@ -4250,14 +4270,14 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         [acctId]: { ...draft, received: e.target.value },
                       }))
                     }
-                    className="sm:col-span-2 px-2 py-1.5 rounded-lg border border-rose-500/40 bg-neutral-950 text-rose-300 text-xs font-bold text-right tabular-nums disabled:opacity-60"
+                    className="sm:col-span-2 h-10 lg:h-11 px-2.5 rounded-xl border border-rose-400 bg-white text-rose-700 placeholder:text-slate-400 text-xs lg:text-sm font-black text-right tabular-nums disabled:opacity-60"
                   />
                   <button
                     type="submit"
                     disabled={isCurrentDateLocked}
-                    className={`sm:col-span-3 py-1.5 px-2 rounded-lg ${btnCls} text-xs font-black flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
+                    className={`sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl ${btnCls} text-xs lg:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs`}
                   >
-                    <Plus className="w-3.5 h-3.5" /> Add
+                    <Plus className="w-4 h-4" /> Add
                   </button>
                 </form>
               </section>
@@ -4268,51 +4288,54 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {/* ================================================================= */}
         {/* ROW 4: 8. KITCHEN DETAILS + 9. EXTRA DETAILS                      */}
         {/* ================================================================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
           {/* 8. KITCHEN DETAILS */}
           <section
             data-testid="section-kitchen-details"
-            className="bg-[#11141b] border border-orange-500/40 rounded-2xl overflow-hidden shadow-lg flex flex-col"
+            className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md flex flex-col"
           >
-            <div className="bg-orange-950/60 border-b border-orange-500/30 text-orange-200 px-4 py-2.5 flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-wide">
+            <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 px-4 py-3 lg:px-5 flex items-center justify-between gap-2">
+              <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
                 8. Kitchen Details
               </h2>
-              <span className="text-xs font-mono font-black tabular-nums bg-orange-600 text-white px-2.5 py-0.5 rounded-md">
-                Total: Rs. {fmtMoney(hisab.kitchen)}
+              <span className="text-xs lg:text-sm font-mono font-black tabular-nums bg-rose-50 text-rose-700 border border-rose-300 px-3 py-1 rounded-lg">
+                Total: − Rs. {fmtMoney(hisab.kitchen)}
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-neutral-950 border-b border-neutral-800 text-neutral-300 font-black">
+            <div
+              onWheel={handleHorizontalWheelScroll}
+              className="overflow-x-auto overflow-y-auto max-h-[380px] hisab-scrollbar-visible"
+            >
+              <table className="w-full min-w-[460px] text-xs lg:text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-100 border-b border-slate-200 text-slate-700 font-black">
                   <tr>
-                    <th className="text-left px-3 py-2">Date</th>
-                    <th className="text-left px-3 py-2">Description / Item</th>
-                    <th className="text-right px-3 py-2">Amount</th>
-                    <th className="w-16 px-2 py-2 text-center">Action</th>
+                    <th className="text-left px-3.5 py-2.5">Date</th>
+                    <th className="text-left px-3.5 py-2.5">Description / Item</th>
+                    <th className="text-right px-3.5 py-2.5 text-rose-700">Amount</th>
+                    <th className="w-16 px-2 py-2.5 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-800/80">
+                <tbody className="divide-y divide-slate-200">
                   {computed.kitchenItems.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-3 py-4 text-center text-neutral-400 font-semibold">
+                      <td colSpan={4} className="px-4 py-6 text-center text-slate-500 font-semibold">
                         No kitchen expenses entered for {computed.formattedDate}.
                       </td>
                     </tr>
                   ) : (
                     computed.kitchenItems.map((ki) => (
-                      <tr key={ki.id} className="hover:bg-neutral-800/40">
-                        <td className="px-3 py-2 text-neutral-300 font-semibold whitespace-nowrap">
+                      <tr key={ki.id} className="hover:bg-amber-50/40">
+                        <td className="px-3.5 py-2.5 text-slate-600 font-semibold whitespace-nowrap">
                           {computed.formattedDate}
                         </td>
-                        <td className="px-3 py-2 font-bold text-white">{ki.details}</td>
-                        <td className="px-3 py-2 text-right font-mono font-black tabular-nums text-orange-300">
-                          {fmtMoney(ki.amount)}
+                        <td className="px-3.5 py-2.5 font-bold text-slate-900">{ki.details}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono font-black tabular-nums text-rose-700">
+                          − {fmtMoney(ki.amount)}
                         </td>
-                        <td className="px-2 py-2 text-center">
+                        <td className="px-2 py-2.5 text-center">
                           {isCurrentDateLocked ? (
-                            <span className="text-[10px] font-bold text-neutral-500">Locked</span>
+                            <span className="text-xs font-bold text-slate-400">Locked</span>
                           ) : ki.source === 'item' ? (
                             <div className="inline-flex items-center gap-1">
                               <button
@@ -4326,9 +4349,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Edit Kitchen entry"
-                                className="p-1 text-amber-300 hover:bg-neutral-800 rounded cursor-pointer"
+                                className="p-1.5 text-amber-700 hover:bg-amber-100 rounded-lg cursor-pointer"
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -4351,13 +4374,13 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Delete Kitchen entry"
-                                className="p-1 text-rose-400 hover:bg-rose-950/60 rounded cursor-pointer"
+                                className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           ) : ki.source === 'auto_expense' ? (
-                            <span className="text-[10px] font-bold text-orange-300 bg-orange-950 px-1.5 py-0.5 rounded">
+                            <span className="text-[11px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded">
                               Expenses
                             </span>
                           ) : (
@@ -4371,9 +4394,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                 })
                               }
                               title="Clear Kitchen total"
-                              className="p-1 text-rose-400 hover:bg-rose-950/60 rounded cursor-pointer"
+                              className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           )}
                         </td>
@@ -4384,14 +4407,14 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               </table>
             </div>
 
-            <form onSubmit={handleAddKitchenItem} className="p-3 bg-[#151923] border-t border-neutral-800 grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <form onSubmit={handleAddKitchenItem} className="p-4 bg-slate-50 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
               <input
                 type="text"
                 placeholder="Kitchen item (e.g. Tea, Milk, Lunch)"
                 disabled={isCurrentDateLocked}
                 value={kitchenDesc}
                 onChange={(e) => setKitchenDesc(e.target.value)}
-                className="sm:col-span-6 px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-semibold disabled:opacity-60"
+                className="sm:col-span-6 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm font-semibold disabled:opacity-60"
               />
               <input
                 type="number"
@@ -4401,14 +4424,14 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 disabled={isCurrentDateLocked}
                 value={kitchenAmt}
                 onChange={(e) => setKitchenAmt(e.target.value)}
-                className="sm:col-span-3 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold text-right tabular-nums disabled:opacity-60"
+                className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl border border-rose-300 bg-white text-rose-700 placeholder:text-slate-400 text-xs lg:text-sm font-black text-right tabular-nums disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={isCurrentDateLocked}
-                className="sm:col-span-3 py-1.5 px-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs lg:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
               >
-                <Plus className="w-3.5 h-3.5" /> Add Kitchen
+                <Plus className="w-4 h-4" /> Add Kitchen
               </button>
             </form>
           </section>
@@ -4416,43 +4439,43 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
           {/* 9. EXTRA DETAILS (P CASH - RE CASH + NOTES) */}
           <section
             data-testid="section-extra-details"
-            className="bg-[#11141b] border border-indigo-500/40 rounded-2xl overflow-hidden shadow-lg flex flex-col"
+            className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md flex flex-col"
           >
-            <div className="bg-indigo-950/60 border-b border-indigo-500/30 text-indigo-200 px-4 py-2.5 flex items-center justify-between">
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-wide">
+            <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 px-4 py-3 lg:px-5 flex items-center justify-between gap-2">
+              <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
                 9. Extra Details (P Cash − Re Cash)
               </h2>
-              <span className="text-xs font-mono font-black tabular-nums bg-indigo-800 text-white px-2.5 py-0.5 rounded-md">
+              <span className="text-xs lg:text-sm font-mono font-black tabular-nums bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-lg">
                 {hisab.hasPCashEntered
                   ? `Extra: Rs. ${hisab.extra > 0 ? '+' : ''}${fmtMoney(hisab.extra)}`
                   : 'Pending P Cash'}
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 px-3 py-2.5 bg-[#0d1016] border-b border-neutral-800 text-xs">
-              <div>
-                <span className="text-[10px] font-bold text-neutral-400 uppercase block">P Cash (Counted)</span>
-                <strong className="text-sm font-mono font-black tabular-nums text-white">
+            <div className="grid grid-cols-3 gap-2.5 px-4 py-3 bg-slate-50 border-b border-slate-200 text-xs lg:text-sm">
+              <div className="bg-white border border-slate-200 rounded-xl p-2.5">
+                <span className="text-[11px] font-bold text-slate-500 uppercase block">P Cash (Counted)</span>
+                <strong className="text-sm lg:text-base font-mono font-black tabular-nums text-slate-900">
                   {hisab.hasPCashEntered ? `Rs. ${fmtMoney(hisab.pCash)}` : 'Not entered'}
                 </strong>
               </div>
-              <div>
-                <span className="text-[10px] font-bold text-neutral-400 uppercase block">Re Cash (Expected)</span>
-                <strong className="text-sm font-mono font-black tabular-nums text-amber-300">
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+                <span className="text-[11px] font-bold text-amber-800 uppercase block">Re Cash (Expected)</span>
+                <strong className="text-sm lg:text-base font-mono font-black tabular-nums text-amber-900">
                   Rs. {fmtMoney(hisab.reCash)}
                 </strong>
               </div>
-              <div className="text-right">
-                <span className="text-[10px] font-bold text-neutral-400 uppercase block">
+              <div className="bg-white border border-slate-200 rounded-xl p-2.5 text-right">
+                <span className="text-[11px] font-bold text-slate-500 uppercase block">
                   Extra {hisab.hasPCashEntered ? (hisab.extra >= 0 ? '(Surplus)' : '(Shortage)') : ''}
                 </span>
                 <strong
-                  className={`text-sm font-mono font-black tabular-nums ${
+                  className={`text-sm lg:text-base font-mono font-black tabular-nums ${
                     !hisab.hasPCashEntered
-                      ? 'text-neutral-500'
+                      ? 'text-slate-400'
                       : hisab.extra >= 0
-                      ? 'text-emerald-400'
-                      : 'text-rose-400'
+                      ? 'text-emerald-700'
+                      : 'text-rose-700'
                   }`}
                 >
                   {hisab.hasPCashEntered ? `Rs. ${hisab.extra > 0 ? '+' : ''}${fmtMoney(hisab.extra)}` : 'Rs. 0'}
@@ -4460,36 +4483,39 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-neutral-950 border-b border-neutral-800 text-neutral-300 font-black">
+            <div
+              onWheel={handleHorizontalWheelScroll}
+              className="overflow-x-auto overflow-y-auto max-h-[380px] hisab-scrollbar-visible"
+            >
+              <table className="w-full min-w-[460px] text-xs lg:text-sm">
+                <thead className="sticky top-0 z-10 bg-slate-100 border-b border-slate-200 text-slate-700 font-black">
                   <tr>
-                    <th className="text-left px-3 py-2">Date</th>
-                    <th className="text-left px-3 py-2">Extra / Cash Difference Reason</th>
-                    <th className="text-right px-3 py-2">Amount Note</th>
-                    <th className="w-16 px-2 py-2 text-center">Action</th>
+                    <th className="text-left px-3.5 py-2.5">Date</th>
+                    <th className="text-left px-3.5 py-2.5">Extra / Cash Difference Reason</th>
+                    <th className="text-right px-3.5 py-2.5">Amount Note</th>
+                    <th className="w-16 px-2 py-2.5 text-center">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-800/80">
+                <tbody className="divide-y divide-slate-200">
                   {computed.extraItems.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-3 py-4 text-center text-neutral-400 font-semibold">
+                      <td colSpan={4} className="px-4 py-6 text-center text-slate-500 font-semibold">
                         Extra is automatically calculated as P Cash − Re Cash. Add optional explanation notes below.
                       </td>
                     </tr>
                   ) : (
                     computed.extraItems.map((ex) => (
-                      <tr key={ex.id} className="hover:bg-neutral-800/40">
-                        <td className="px-3 py-2 text-neutral-300 font-semibold whitespace-nowrap">
+                      <tr key={ex.id} className="hover:bg-amber-50/40">
+                        <td className="px-3.5 py-2.5 text-slate-600 font-semibold whitespace-nowrap">
                           {computed.formattedDate}
                         </td>
-                        <td className="px-3 py-2 font-bold text-white">{ex.details}</td>
-                        <td className="px-3 py-2 text-right font-mono font-black tabular-nums text-indigo-300">
+                        <td className="px-3.5 py-2.5 font-bold text-slate-900">{ex.details}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono font-black tabular-nums text-amber-800">
                           {ex.amount !== undefined ? fmtMoney(ex.amount) : '-'}
                         </td>
-                        <td className="px-2 py-2 text-center">
+                        <td className="px-2 py-2.5 text-center">
                           {isCurrentDateLocked ? (
-                            <span className="text-[10px] font-bold text-neutral-500">Locked</span>
+                            <span className="text-xs font-bold text-slate-400">Locked</span>
                           ) : (
                             <div className="inline-flex items-center gap-1">
                               <button
@@ -4503,9 +4529,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Edit Extra note"
-                                className="p-1 text-amber-300 hover:bg-neutral-800 rounded cursor-pointer"
+                                className="p-1.5 text-amber-700 hover:bg-amber-100 rounded-lg cursor-pointer"
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
@@ -4521,9 +4547,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                   })
                                 }
                                 title="Delete Extra note"
-                                className="p-1 text-rose-400 hover:bg-rose-950/60 rounded cursor-pointer"
+                                className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           )}
@@ -4535,14 +4561,14 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               </table>
             </div>
 
-            <form onSubmit={handleAddExtraItem} className="p-3 bg-[#151923] border-t border-neutral-800 grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <form onSubmit={handleAddExtraItem} className="p-4 bg-slate-50 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
               <input
                 type="text"
                 placeholder="Extra reason / note (e.g. Loose coins excess)"
                 disabled={isCurrentDateLocked}
                 value={extraNoteDesc}
                 onChange={(e) => setExtraNoteDesc(e.target.value)}
-                className="sm:col-span-6 px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-semibold disabled:opacity-60"
+                className="sm:col-span-6 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm font-semibold disabled:opacity-60"
               />
               <input
                 type="number"
@@ -4551,14 +4577,14 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 disabled={isCurrentDateLocked}
                 value={extraNoteAmt}
                 onChange={(e) => setExtraNoteAmt(e.target.value)}
-                className="sm:col-span-3 px-2 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white text-xs font-bold text-right tabular-nums disabled:opacity-60"
+                className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm font-black text-right tabular-nums disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={isCurrentDateLocked}
-                className="sm:col-span-3 py-1.5 px-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="sm:col-span-3 h-10 lg:h-11 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs lg:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
               >
-                <Plus className="w-3.5 h-3.5" /> Add Note
+                <Plus className="w-4 h-4" /> Add Note
               </button>
             </form>
           </section>
@@ -4566,10 +4592,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
 
         {/* Account Transfers List */}
         {computed.transfers.length > 0 && (
-          <section className="bg-[#11141b] border border-amber-500/40 rounded-2xl p-3.5 shadow-lg">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-xs font-black uppercase text-amber-300 flex items-center gap-1.5">
-                <ArrowLeftRight className="w-4 h-4 text-amber-400" />
+          <section className="bg-white border-2 border-amber-400/75 rounded-2xl p-4 shadow-md">
+            <div className="flex items-center justify-between mb-2.5">
+              <h3 className="text-sm font-black uppercase text-slate-900 flex items-center gap-2">
+                <ArrowLeftRight className="w-4 h-4 text-amber-600" />
                 Account Transfers on {computed.formattedDate} (Added once without double counting)
               </h3>
             </div>
@@ -4582,10 +4608,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 return (
                   <div
                     key={tr.id}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs font-bold text-amber-200"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-xs lg:text-sm font-bold text-slate-800"
                   >
                     <span>
-                      {fromLabel} → {toLabel}: <strong className="font-mono text-white">Rs. {fmtMoney(tr.amount)}</strong>
+                      {fromLabel} → {toLabel}: <strong className="font-mono text-amber-900">Rs. {fmtMoney(tr.amount)}</strong>
                       {tr.details ? ` (${tr.details})` : ''}
                     </span>
                     {!isCurrentDateLocked && (
@@ -4602,9 +4628,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                               })),
                           })
                         }
-                        className="text-rose-400 hover:text-rose-300 cursor-pointer"
+                        className="text-rose-600 hover:text-rose-700 cursor-pointer"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                       </button>
                     )}
                   </div>
@@ -4619,44 +4645,44 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {/* ================================================================= */}
         <section
           data-testid="section-unified-transactions"
-          className="bg-[#11141b] border-2 border-amber-500/45 rounded-2xl overflow-hidden shadow-lg"
+          className="bg-white border-2 border-amber-400/80 rounded-2xl overflow-hidden shadow-md"
         >
-          <div className="px-4 py-3 bg-gradient-to-r from-[#171a22] via-[#1d212b] to-[#171a22] border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 py-3.5 lg:px-5 bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-wide text-amber-300">
+              <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
                 12-Category Unified Transaction Ledger &amp; History
               </h2>
-              <p className="text-[11px] text-neutral-400 font-medium">
+              <p className="text-xs text-slate-600 font-medium">
                 Opening Cash, Sale, Credit Recovery, Bank &amp; Easypaisa Received/Paid, Purchase, Credit (New), Kitchen, Expenses &amp; Other Payments
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold tabular-nums">
-              <span className="px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-200">
+            <div className="flex flex-wrap items-center gap-2 text-xs lg:text-sm font-mono font-black tabular-nums">
+              <span className="px-3 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-800">
                 Entries: {unifiedFilteredRows.length}
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-emerald-950/60 border border-emerald-500/35 text-emerald-400">
+              <span className="px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-700">
                 + Rs. {fmtMoney(unifiedTotals.receivedTotal)}
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-rose-950/60 border border-rose-500/35 text-rose-400">
+              <span className="px-3 py-1 rounded-lg bg-rose-50 border border-rose-300 text-rose-700">
                 − Rs. {fmtMoney(unifiedTotals.paidTotal)}
               </span>
             </div>
           </div>
 
           {/* Search, Date Range & Category Controls */}
-          <div className="p-3 bg-[#0d1016] border-b border-neutral-800 space-y-2.5 text-xs">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="p-4 bg-slate-50 border-b border-slate-200 space-y-3 text-xs lg:text-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               {/* Date Scope Buttons */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <div className="inline-flex items-center p-0.5 bg-neutral-950 border border-neutral-800 rounded-lg">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center p-1 bg-white border border-slate-300 rounded-xl shadow-2xs">
                   <button
                     type="button"
                     data-testid="unified-scope-selected"
                     onClick={() => setUnifiedDateScope('selected')}
-                    className={`px-2.5 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer whitespace-nowrap ${
                       unifiedDateScope === 'selected'
-                        ? 'bg-amber-500 text-neutral-950'
-                        : 'text-neutral-400 hover:text-white'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     Selected Date ({computed.formattedDate})
@@ -4665,10 +4691,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     type="button"
                     data-testid="unified-scope-all"
                     onClick={() => setUnifiedDateScope('all')}
-                    className={`px-2.5 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer whitespace-nowrap ${
                       unifiedDateScope === 'all'
-                        ? 'bg-amber-500 text-neutral-950'
-                        : 'text-neutral-400 hover:text-white'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     All Saved History
@@ -4677,10 +4703,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     type="button"
                     data-testid="unified-scope-range"
                     onClick={() => setUnifiedDateScope('range')}
-                    className={`px-2.5 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer whitespace-nowrap ${
                       unifiedDateScope === 'range'
-                        ? 'bg-amber-500 text-neutral-950'
-                        : 'text-neutral-400 hover:text-white'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     Date Range
@@ -4688,27 +4714,27 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 </div>
 
                 {unifiedDateScope === 'range' && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <div className="flex items-center gap-1 bg-neutral-950 border border-neutral-700 rounded-lg px-2 py-1">
-                      <span className="text-neutral-400 font-semibold">From:</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">
+                      <span className="text-slate-500 font-semibold">From:</span>
                       <input
                         type="date"
                         aria-label="History From Date"
                         data-testid="unified-date-from"
                         value={unifiedDateFrom}
                         onChange={(e) => setUnifiedDateFrom(e.target.value)}
-                        className="bg-transparent text-neutral-100 font-mono text-xs focus:outline-none"
+                        className="bg-transparent text-slate-900 font-mono text-xs lg:text-sm focus:outline-none"
                       />
                     </div>
-                    <div className="flex items-center gap-1 bg-neutral-950 border border-neutral-700 rounded-lg px-2 py-1">
-                      <span className="text-neutral-400 font-semibold">To:</span>
+                    <div className="flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1.5">
+                      <span className="text-slate-500 font-semibold">To:</span>
                       <input
                         type="date"
                         aria-label="History To Date"
                         data-testid="unified-date-to"
                         value={unifiedDateTo}
                         onChange={(e) => setUnifiedDateTo(e.target.value)}
-                        className="bg-transparent text-neutral-100 font-mono text-xs focus:outline-none"
+                        className="bg-transparent text-slate-900 font-mono text-xs lg:text-sm focus:outline-none"
                       />
                     </div>
                   </div>
@@ -4726,7 +4752,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                       e.target.value === 'all' ? 'all' : (e.target.value as UnifiedHisabTransactionCategory)
                     )
                   }
-                  className="px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-amber-200 font-bold text-xs cursor-pointer"
+                  className="h-10 lg:h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-bold text-xs lg:text-sm cursor-pointer shadow-2xs"
                 >
                   <option value="all">All 12 Transaction Types</option>
                   {UNIFIED_HISAB_CATEGORIES.map((cat) => (
@@ -4736,8 +4762,8 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   ))}
                 </select>
 
-                <div className="flex items-center gap-2 bg-neutral-950 border border-neutral-700 rounded-lg px-2.5 py-1.5 flex-1 min-w-0">
-                  <Search className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <div className="flex items-center gap-2 h-10 lg:h-11 bg-white border border-slate-300 rounded-xl px-3 flex-1 min-w-0 shadow-2xs">
+                  <Search className="w-4 h-4 text-amber-600 shrink-0" />
                   <input
                     type="text"
                     aria-label="Search transactions by description, user, date, or amount"
@@ -4745,15 +4771,15 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     value={unifiedSearchQuery}
                     onChange={(e) => setUnifiedSearchQuery(e.target.value)}
                     placeholder="Search description, staff, date, amount..."
-                    className="w-full min-w-0 bg-transparent text-neutral-100 placeholder:text-neutral-500 text-xs focus:outline-none"
+                    className="w-full min-w-0 bg-transparent text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm focus:outline-none"
                   />
                   {unifiedSearchQuery && (
                     <button
                       type="button"
                       onClick={() => setUnifiedSearchQuery('')}
-                      className="text-neutral-400 hover:text-white cursor-pointer"
+                      className="text-slate-400 hover:text-slate-700 cursor-pointer"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -4766,10 +4792,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 type="button"
                 data-testid="unified-cat-all"
                 onClick={() => setUnifiedCategoryFilter('all')}
-                className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
                   unifiedCategoryFilter === 'all'
-                    ? 'bg-amber-500 border-amber-400 text-neutral-950'
-                    : 'bg-neutral-950 border-neutral-800 text-neutral-300 hover:border-neutral-600'
+                    ? 'bg-amber-500 border-amber-500 text-slate-950'
+                    : 'bg-white border-slate-300 text-slate-700 hover:border-amber-400'
                 }`}
               >
                 All Categories
@@ -4783,10 +4809,10 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     type="button"
                     data-testid={`unified-cat-${cat}`}
                     onClick={() => setUnifiedCategoryFilter(cat)}
-                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors ${
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
                       active
-                        ? 'bg-amber-500 border-amber-400 text-neutral-950'
-                        : 'bg-neutral-950 border-neutral-800 text-neutral-300 hover:border-neutral-600'
+                        ? 'bg-amber-500 border-amber-500 text-slate-950'
+                        : 'bg-white border-slate-300 text-slate-700 hover:border-amber-400'
                     }`}
                   >
                     {cat} ({count})
@@ -4797,58 +4823,61 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
           </div>
 
           {/* Desktop / Tablet Ledger Table */}
-          <div className="hidden md:block overflow-x-auto max-h-[520px] overflow-y-auto">
-            <table className="w-full text-xs border-collapse" data-testid="unified-transactions-table">
-              <thead className="sticky top-0 z-10 bg-[#181c26] text-neutral-300 border-b border-neutral-700 font-black">
+          <div
+            onWheel={handleHorizontalWheelScroll}
+            className="hidden md:block overflow-x-auto max-h-[540px] overflow-y-auto hisab-scrollbar-visible"
+          >
+            <table className="w-full min-w-[780px] text-xs lg:text-sm border-collapse" data-testid="unified-transactions-table">
+              <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 font-black">
                 <tr>
-                  <th className="text-left px-3 py-2.5 whitespace-nowrap">Date / Time</th>
-                  <th className="text-left px-3 py-2.5 whitespace-nowrap">Transaction Type</th>
-                  <th className="text-left px-3 py-2.5">Description</th>
-                  <th className="text-left px-3 py-2.5 whitespace-nowrap">User / Staff</th>
-                  <th className="text-right px-3 py-2.5 whitespace-nowrap">Amount</th>
+                  <th className="text-left px-4 py-3 whitespace-nowrap">Date / Time</th>
+                  <th className="text-left px-4 py-3 whitespace-nowrap">Transaction Type</th>
+                  <th className="text-left px-4 py-3">Description</th>
+                  <th className="text-left px-4 py-3 whitespace-nowrap">User / Staff</th>
+                  <th className="text-right px-4 py-3 whitespace-nowrap">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-800/80">
+              <tbody className="divide-y divide-slate-200">
                 {unifiedFilteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-neutral-400 font-semibold">
+                    <td colSpan={5} className="px-4 py-8 text-center text-slate-500 font-semibold">
                       No transactions match the selected date or category filter.
                     </td>
                   </tr>
                 ) : (
                   unifiedFilteredRows.map((row) => (
-                    <tr key={row.id} className="hover:bg-neutral-800/40 transition-colors">
-                      <td className="px-3 py-2.5 font-mono whitespace-nowrap align-top">
-                        <div className="font-semibold text-neutral-100">{row.formattedDate}</div>
-                        <div className="text-[11px] text-neutral-400">{row.formattedTime}</div>
+                    <tr key={row.id} className="hover:bg-amber-50/40 transition-colors">
+                      <td className="px-4 py-3 font-mono whitespace-nowrap align-top">
+                        <div className="font-semibold text-slate-900">{row.formattedDate}</div>
+                        <div className="text-xs text-slate-500">{row.formattedTime}</div>
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap align-top">
+                      <td className="px-4 py-3 whitespace-nowrap align-top">
                         <div
                           className={`font-bold ${
                             row.direction === 'received'
-                              ? 'text-emerald-400'
+                              ? 'text-emerald-700'
                               : row.direction === 'paid'
-                              ? 'text-rose-400'
-                              : 'text-amber-300'
+                              ? 'text-rose-700'
+                              : 'text-amber-800'
                           }`}
                         >
                           {row.category}
                         </div>
-                        <div className="text-[11px] text-neutral-400">{row.sourcePage}</div>
+                        <div className="text-xs text-slate-500">{row.sourcePage}</div>
                       </td>
-                      <td className="px-3 py-2.5 text-neutral-100 align-top">
+                      <td className="px-4 py-3 text-slate-900 align-top">
                         <div className="font-semibold">{row.description}</div>
                       </td>
-                      <td className="px-3 py-2.5 text-neutral-300 font-semibold whitespace-nowrap align-top">
+                      <td className="px-4 py-3 text-slate-700 font-semibold whitespace-nowrap align-top">
                         {row.staffName}
                       </td>
                       <td
-                        className={`px-3 py-2.5 text-right font-mono font-black tabular-nums whitespace-nowrap align-top ${
+                        className={`px-4 py-3 text-right font-mono font-black tabular-nums whitespace-nowrap align-top ${
                           row.direction === 'received'
-                            ? 'text-emerald-400'
+                            ? 'text-emerald-700'
                             : row.direction === 'paid'
-                            ? 'text-rose-400'
-                            : 'text-neutral-200'
+                            ? 'text-rose-700'
+                            : 'text-slate-800'
                         }`}
                       >
                         {row.direction === 'received'
@@ -4865,38 +4894,38 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
           </div>
 
           {/* Mobile Card View (Zero Horizontal Scroll) */}
-          <div className="md:hidden divide-y divide-neutral-800/80 max-h-[520px] overflow-y-auto" data-testid="unified-transactions-mobile">
+          <div className="md:hidden divide-y divide-slate-200 max-h-[520px] overflow-y-auto" data-testid="unified-transactions-mobile">
             {unifiedFilteredRows.length === 0 ? (
-              <div className="px-4 py-8 text-center text-xs text-neutral-400 font-semibold">
+              <div className="px-4 py-8 text-center text-xs text-slate-500 font-semibold">
                 No transactions match the selected date or category filter.
               </div>
             ) : (
               unifiedFilteredRows.map((row) => (
-                <div key={row.id} className="p-3 space-y-1.5 text-xs">
+                <div key={row.id} className="p-3.5 space-y-1.5 text-xs bg-white">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div
                         className={`font-black ${
                           row.direction === 'received'
-                            ? 'text-emerald-400'
+                            ? 'text-emerald-700'
                             : row.direction === 'paid'
-                            ? 'text-rose-400'
-                            : 'text-amber-300'
+                            ? 'text-rose-700'
+                            : 'text-amber-800'
                         }`}
                       >
                         {row.category}
                       </div>
-                      <div className="text-[11px] font-mono text-neutral-400">
+                      <div className="text-[11px] font-mono text-slate-500">
                         {row.formattedDate} · {row.formattedTime}
                       </div>
                     </div>
                     <div
                       className={`font-mono font-black tabular-nums shrink-0 text-sm ${
                         row.direction === 'received'
-                          ? 'text-emerald-400'
+                          ? 'text-emerald-700'
                           : row.direction === 'paid'
-                          ? 'text-rose-400'
-                          : 'text-neutral-200'
+                          ? 'text-rose-700'
+                          : 'text-slate-800'
                       }`}
                     >
                       {row.direction === 'received'
@@ -4906,8 +4935,8 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         : `Rs. ${fmtMoney(row.amount)}`}
                     </div>
                   </div>
-                  <div className="font-semibold text-neutral-100 break-words">{row.description}</div>
-                  <div className="flex items-center justify-between text-[11px] text-neutral-400">
+                  <div className="font-semibold text-slate-900 break-words">{row.description}</div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
                     <span>Staff: {row.staffName}</span>
                     <span>{row.sourcePage}</span>
                   </div>
@@ -4922,16 +4951,16 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {/* ================================================================= */}
         <section
           data-testid="details-monthly-yearly-summary"
-          className="bg-[#11141b] border border-amber-500/35 rounded-2xl overflow-hidden shadow-lg"
+          className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md"
         >
-          <div className="px-4 py-3 bg-[#171a22] border-b border-neutral-800 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 p-1 bg-neutral-950 border border-neutral-800 rounded-xl text-xs">
+          <div className="px-4 py-3 lg:px-5 bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1 p-1 bg-white border border-slate-300 rounded-xl text-xs lg:text-sm">
                 <button
                   type="button"
                   onClick={() => setSummaryMode('month')}
-                  className={`px-3 py-1 rounded-lg font-black cursor-pointer ${
-                    summaryMode === 'month' ? 'bg-amber-500 text-neutral-950' : 'text-neutral-400 hover:text-white'
+                  className={`px-3.5 py-1.5 rounded-lg font-black cursor-pointer ${
+                    summaryMode === 'month' ? 'bg-amber-500 text-slate-950' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Monthly Summary
@@ -4939,14 +4968,14 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setSummaryMode('year')}
-                  className={`px-3 py-1 rounded-lg font-black cursor-pointer ${
-                    summaryMode === 'year' ? 'bg-amber-500 text-neutral-950' : 'text-neutral-400 hover:text-white'
+                  className={`px-3.5 py-1.5 rounded-lg font-black cursor-pointer ${
+                    summaryMode === 'year' ? 'bg-amber-500 text-slate-950' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Yearly Summary
                 </button>
               </div>
-              <span className="text-xs font-black text-amber-300">{periodSummary.periodLabel}</span>
+              <span className="text-xs lg:text-sm font-black text-amber-800">{periodSummary.periodLabel}</span>
             </div>
             <AppYearPickerButton
               year={selectedYear}
@@ -4956,36 +4985,36 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 p-3 bg-[#0d1016] text-xs">
-            <div className="p-2 rounded-lg bg-neutral-950 border border-neutral-800">
-              <span className="text-[10px] text-neutral-400 block">Today Sale (+)</span>
-              <strong className="font-mono text-emerald-400">Rs. {fmtMoney(periodSummary.todaySaleTotal)}</strong>
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 p-4 bg-slate-50 text-xs lg:text-sm">
+            <div className="p-3 rounded-xl bg-white border border-slate-200">
+              <span className="text-[11px] font-bold text-slate-500 block">Today Sale (+)</span>
+              <strong className="font-mono text-sm lg:text-base font-black text-emerald-700">Rs. {fmtMoney(periodSummary.todaySaleTotal)}</strong>
             </div>
-            <div className="p-2 rounded-lg bg-neutral-950 border border-neutral-800">
-              <span className="text-[10px] text-neutral-400 block">Credit Recovery (+)</span>
-              <strong className="font-mono text-emerald-400">Rs. {fmtMoney(periodSummary.creditRecoveryTotal)}</strong>
+            <div className="p-3 rounded-xl bg-white border border-slate-200">
+              <span className="text-[11px] font-bold text-slate-500 block">Credit Recovery (+)</span>
+              <strong className="font-mono text-sm lg:text-base font-black text-emerald-700">Rs. {fmtMoney(periodSummary.creditRecoveryTotal)}</strong>
             </div>
-            <div className="p-2 rounded-lg bg-neutral-950 border border-neutral-800">
-              <span className="text-[10px] text-neutral-400 block">Bank Received (+)</span>
-              <strong className="font-mono text-blue-300">Rs. {fmtMoney(periodSummary.bankRecoveryTotal)}</strong>
+            <div className="p-3 rounded-xl bg-white border border-slate-200">
+              <span className="text-[11px] font-bold text-slate-500 block">Bank Received (+)</span>
+              <strong className="font-mono text-sm lg:text-base font-black text-emerald-700">Rs. {fmtMoney(periodSummary.bankRecoveryTotal)}</strong>
             </div>
-            <div className="p-2 rounded-lg bg-neutral-950 border border-neutral-800">
-              <span className="text-[10px] text-neutral-400 block">Easypaisa Rec (+)</span>
-              <strong className="font-mono text-teal-300">Rs. {fmtMoney(periodSummary.easypaisaReceivedTotal)}</strong>
+            <div className="p-3 rounded-xl bg-white border border-slate-200">
+              <span className="text-[11px] font-bold text-slate-500 block">Easypaisa Rec (+)</span>
+              <strong className="font-mono text-sm lg:text-base font-black text-emerald-700">Rs. {fmtMoney(periodSummary.easypaisaReceivedTotal)}</strong>
             </div>
-            <div className="p-2 rounded-lg bg-neutral-950 border border-neutral-800">
-              <span className="text-[10px] text-neutral-400 block">Purchase (−)</span>
-              <strong className="font-mono text-rose-400">Rs. {fmtMoney(periodSummary.purchaseTotal)}</strong>
+            <div className="p-3 rounded-xl bg-white border border-slate-200">
+              <span className="text-[11px] font-bold text-slate-500 block">Purchase (−)</span>
+              <strong className="font-mono text-sm lg:text-base font-black text-rose-700">Rs. {fmtMoney(periodSummary.purchaseTotal)}</strong>
             </div>
-            <div className="p-2 rounded-lg bg-neutral-950 border border-neutral-800">
-              <span className="text-[10px] text-neutral-400 block">EP Paid / Bank Paid</span>
-              <strong className="font-mono text-rose-400">
+            <div className="p-3 rounded-xl bg-white border border-slate-200">
+              <span className="text-[11px] font-bold text-slate-500 block">EP Paid / Bank Paid</span>
+              <strong className="font-mono text-sm lg:text-base font-black text-rose-700">
                 {fmtMoney(periodSummary.easypaisaPaidTotal)} / {fmtMoney(periodSummary.bankPaidTotal)}
               </strong>
             </div>
-            <div className="p-2 rounded-lg bg-amber-500/15 border border-amber-500/40">
-              <span className="text-[10px] text-amber-300 block">End Re Cash</span>
-              <strong className="font-mono text-amber-300">Rs. {fmtMoney(periodSummary.reCashEnd)}</strong>
+            <div className="p-3 rounded-xl bg-amber-50 border-2 border-amber-300">
+              <span className="text-[11px] font-bold text-amber-800 block">End Re Cash</span>
+              <strong className="font-mono text-sm lg:text-base font-black text-amber-900">Rs. {fmtMoney(periodSummary.reCashEnd)}</strong>
             </div>
           </div>
         </section>
@@ -4995,59 +5024,62 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {/* ================================================================= */}
         <section
           data-testid="section-daily-history"
-          className="bg-[#11141b] border-2 border-amber-500/45 rounded-2xl overflow-hidden shadow-lg"
+          className="bg-white border-2 border-amber-400/80 rounded-2xl overflow-hidden shadow-md"
         >
-          <div className="px-4 py-3 bg-gradient-to-r from-[#171a22] via-[#1d212b] to-[#171a22] border-b border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
+          <div className="px-4 py-3.5 lg:px-5 bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-wide text-amber-300 flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-amber-400" />
+              <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900 flex items-center gap-2">
+                <Calendar className="w-4 h-4 lg:w-5 lg:h-5 text-amber-600" />
                 <span>Daily History</span>
               </h2>
-              <p className="text-[11px] text-neutral-400 font-medium">
+              <p className="text-xs text-slate-600 font-medium">
                 Date-wise accounting totals, Saved / Locked status, and authorized day-by-day Save &amp; Edit controls
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <div className="inline-flex items-center p-0.5 bg-neutral-950 border border-neutral-800 rounded-lg">
+            <div className="flex flex-wrap items-center gap-2 text-xs lg:text-sm">
+              <div className="inline-flex items-center p-1 bg-white border border-slate-300 rounded-xl">
                 {(['all', 'saved', 'unsaved'] as const).map((mode) => (
                   <button
                     key={mode}
                     type="button"
                     onClick={() => setHistoryFilterMode(mode)}
-                    className={`px-2.5 py-1 rounded-md font-bold cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
                       historyFilterMode === mode
-                        ? 'bg-amber-500 text-neutral-950'
-                        : 'text-neutral-400 hover:text-white'
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {mode === 'all' ? 'All Days' : mode === 'saved' ? 'Saved / Locked' : 'Unsaved'}
                   </button>
                 ))}
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-200 font-mono font-bold">
+              <span className="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 font-mono font-bold">
                 Days: {filteredDailyHistoryRows.length}
               </span>
             </div>
           </div>
 
           {/* Desktop Daily History Table */}
-          <div className="hidden md:block overflow-x-auto max-h-[420px] overflow-y-auto">
-            <table className="w-full text-xs border-collapse" data-testid="details-daily-history-table">
-              <thead className="sticky top-0 z-10 bg-[#181c26] text-neutral-300 border-b border-neutral-700 font-black">
+          <div
+            onWheel={handleHorizontalWheelScroll}
+            className="hidden md:block overflow-x-auto max-h-[460px] overflow-y-auto hisab-scrollbar-visible"
+          >
+            <table className="w-full min-w-[820px] text-xs lg:text-sm border-collapse" data-testid="details-daily-history-table">
+              <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-200 font-black">
                 <tr>
-                  <th className="text-left px-3 py-2.5 whitespace-nowrap">Date</th>
-                  <th className="text-right px-3 py-2.5 whitespace-nowrap">Transactions</th>
-                  <th className="text-right px-3 py-2.5 whitespace-nowrap">Total Received</th>
-                  <th className="text-right px-3 py-2.5 whitespace-nowrap">Total Paid</th>
-                  <th className="text-right px-3 py-2.5 whitespace-nowrap">Daily Totals (Re Cash)</th>
-                  <th className="text-left px-3 py-2.5 whitespace-nowrap">Status</th>
-                  <th className="text-right px-3 py-2.5 whitespace-nowrap">Action</th>
+                  <th className="text-left px-4 py-3 whitespace-nowrap">Date</th>
+                  <th className="text-right px-4 py-3 whitespace-nowrap">Transactions</th>
+                  <th className="text-right px-4 py-3 whitespace-nowrap text-emerald-700">Total Received</th>
+                  <th className="text-right px-4 py-3 whitespace-nowrap text-rose-700">Total Paid</th>
+                  <th className="text-right px-4 py-3 whitespace-nowrap">Daily Totals (Re Cash)</th>
+                  <th className="text-left px-4 py-3 whitespace-nowrap">Status</th>
+                  <th className="text-right px-4 py-3 whitespace-nowrap">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-800/80">
+              <tbody className="divide-y divide-slate-200">
                 {filteredDailyHistoryRows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-6 text-center text-neutral-400 font-semibold">
+                    <td colSpan={7} className="px-4 py-7 text-center text-slate-500 font-semibold">
                       No daily accounting records match your filter.
                     </td>
                   </tr>
@@ -5061,71 +5093,71 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                       <tr
                         key={row.dateIso}
                         data-testid={`details-history-row-${row.dateIso}`}
-                        className={isSelected ? 'bg-amber-500/10' : 'hover:bg-neutral-800/40'}
+                        className={isSelected ? 'bg-amber-50' : 'hover:bg-amber-50/40'}
                       >
-                        <td className="px-3 py-2.5 whitespace-nowrap">
-                          <div className="font-bold text-white flex items-center gap-1.5">
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
                             <span>{row.formattedDate}</span>
                             {isSelected && (
-                              <span className="text-[10px] font-black bg-amber-500 text-neutral-950 px-1.5 py-0.5 rounded">
+                              <span className="text-[11px] font-black bg-amber-500 text-slate-950 px-2 py-0.5 rounded">
                                 Active
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] font-mono text-neutral-400">
+                          <div className="text-xs font-mono text-slate-500">
                             {row.dateIso} · {row.dayName}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-black tabular-nums text-neutral-200">
+                        <td className="px-4 py-3 text-right font-mono font-black tabular-nums text-slate-800">
                           {row.totalTransactions}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-black tabular-nums text-emerald-400">
+                        <td className="px-4 py-3 text-right font-mono font-black tabular-nums text-emerald-700">
                           + Rs. {fmtMoney(row.totalReceived)}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono font-black tabular-nums text-rose-400">
+                        <td className="px-4 py-3 text-right font-mono font-black tabular-nums text-rose-700">
                           − Rs. {fmtMoney(row.totalPaid)}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular-nums">
-                          <div className="font-black text-amber-300">Re: Rs. {fmtMoney(row.reCash)}</div>
-                          <div className="text-[10px] text-neutral-400">
+                        <td className="px-4 py-3 text-right font-mono tabular-nums">
+                          <div className="font-black text-amber-800">Re: Rs. {fmtMoney(row.reCash)}</div>
+                          <div className="text-[11px] text-slate-500">
                             Open: {fmtMoney(row.openingCash)} · Cash: {fmtMoney(row.totalCash)}
                             {row.hasPCashEntered && row.pCash !== undefined ? ` · P: ${fmtMoney(row.pCash)}` : ''}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 whitespace-nowrap">
+                        <td className="px-4 py-3 whitespace-nowrap">
                           <span
                             data-testid={`details-history-status-${row.dateIso}`}
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] border ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold text-xs border ${
                               isRowUnlocked
-                                ? 'bg-amber-500/20 text-amber-300 border-amber-400/50'
+                                ? 'bg-amber-100 text-amber-900 border-amber-400'
                                 : row.isLocked
-                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                                : 'bg-neutral-900 text-neutral-300 border-neutral-700'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                                : 'bg-slate-100 text-slate-700 border-slate-300'
                             }`}
                           >
                             {isRowUnlocked ? (
                               <>
-                                <Unlock className="w-3 h-3" /> Editing
+                                <Unlock className="w-3.5 h-3.5" /> Editing
                               </>
                             ) : row.isLocked ? (
                               <>
-                                <Lock className="w-3 h-3" /> Saved / Locked
+                                <Lock className="w-3.5 h-3.5" /> Saved / Locked
                               </>
                             ) : (
                               'Unsaved'
                             )}
                           </span>
                           {row.lastEditedAt ? (
-                            <div className="text-[10px] text-amber-300/80 mt-0.5">
+                            <div className="text-[11px] text-amber-700 mt-0.5 font-semibold">
                               Edited: {row.lastEditedBy || 'Owner'}
                             </div>
                           ) : row.savedAt ? (
-                            <div className="text-[10px] text-neutral-400 mt-0.5">
+                            <div className="text-[11px] text-slate-500 mt-0.5">
                               By: {row.savedBy || 'Owner'}
                             </div>
                           ) : null}
                         </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
@@ -5134,7 +5166,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                 setSelectedDateIso(row.dateIso);
                                 scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-100 font-bold cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer"
                             >
                               Open
                             </button>
@@ -5143,30 +5175,30 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                                 type="button"
                                 data-testid={`details-history-save-${row.dateIso}`}
                                 onClick={() => handleSaveDayAccounting(row.dateIso, 'save')}
-                                className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black cursor-pointer inline-flex items-center gap-1"
+                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black cursor-pointer inline-flex items-center gap-1"
                               >
-                                <Save className="w-3 h-3" /> Save
+                                <Save className="w-3.5 h-3.5" /> Save
                               </button>
                             ) : isRowUnlocked ? (
                               <button
                                 type="button"
                                 data-testid={`details-history-save-changes-${row.dateIso}`}
                                 onClick={() => handleSaveDayAccounting(row.dateIso, 'save_changes')}
-                                className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black cursor-pointer inline-flex items-center gap-1"
+                                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer inline-flex items-center gap-1"
                               >
-                                <Save className="w-3 h-3" /> Save Changes
+                                <Save className="w-3.5 h-3.5" /> Save Changes
                               </button>
                             ) : canAuthorizeSavedEdit ? (
                               <button
                                 type="button"
                                 data-testid={`details-history-edit-${row.dateIso}`}
                                 onClick={() => handleUnlockDateForEdit(row.dateIso)}
-                                className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/50 font-black cursor-pointer inline-flex items-center gap-1"
+                                className="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-400 font-black cursor-pointer inline-flex items-center gap-1"
                               >
-                                <Unlock className="w-3 h-3" /> Edit
+                                <Unlock className="w-3.5 h-3.5" /> Edit
                               </button>
                             ) : (
-                              <span className="px-2 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-neutral-500 font-bold">
+                              <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-500 font-bold">
                                 Locked
                               </span>
                             )}
@@ -5181,9 +5213,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
           </div>
 
           {/* Mobile Daily History Cards (Zero Horizontal Scroll) */}
-          <div className="md:hidden divide-y divide-neutral-800/80 max-h-[420px] overflow-y-auto" data-testid="details-daily-history-mobile">
+          <div className="md:hidden divide-y divide-slate-200 max-h-[420px] overflow-y-auto" data-testid="details-daily-history-mobile">
             {filteredDailyHistoryRows.length === 0 ? (
-              <div className="px-4 py-6 text-center text-xs text-neutral-400 font-semibold">
+              <div className="px-4 py-6 text-center text-xs text-slate-500 font-semibold">
                 No daily accounting records match your filter.
               </div>
             ) : (
@@ -5195,39 +5227,39 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 return (
                   <div
                     key={row.dateIso}
-                    className={`p-3 space-y-2 text-xs ${isSelected ? 'bg-amber-500/10' : ''}`}
+                    className={`p-3.5 space-y-2 text-xs ${isSelected ? 'bg-amber-50' : 'bg-white'}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-black text-white">{row.formattedDate}</div>
-                        <div className="text-[11px] font-mono text-neutral-400">
+                        <div className="font-black text-slate-900">{row.formattedDate}</div>
+                        <div className="text-[11px] font-mono text-slate-500">
                           {row.dateIso} · {row.dayName} · {row.totalTransactions} tx
                         </div>
                       </div>
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px] border shrink-0 ${
                           isRowUnlocked
-                            ? 'bg-amber-500/20 text-amber-300 border-amber-400/50'
+                            ? 'bg-amber-100 text-amber-900 border-amber-400'
                             : row.isLocked
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                            : 'bg-neutral-900 text-neutral-300 border-neutral-700'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                            : 'bg-slate-100 text-slate-700 border-slate-300'
                         }`}
                       >
                         {isRowUnlocked ? 'Editing' : row.isLocked ? 'Saved / Locked' : 'Unsaved'}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 bg-neutral-950 border border-neutral-800 rounded-lg p-2 font-mono text-[11px]">
+                    <div className="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2 font-mono text-[11px]">
                       <div>
-                        <span className="text-[10px] text-neutral-400 block">Received</span>
-                        <strong className="text-emerald-400">+ {fmtMoney(row.totalReceived)}</strong>
+                        <span className="text-[10px] text-slate-500 block">Received</span>
+                        <strong className="text-emerald-700">+ {fmtMoney(row.totalReceived)}</strong>
                       </div>
                       <div>
-                        <span className="text-[10px] text-neutral-400 block">Paid</span>
-                        <strong className="text-rose-400">− {fmtMoney(row.totalPaid)}</strong>
+                        <span className="text-[10px] text-slate-500 block">Paid</span>
+                        <strong className="text-rose-700">− {fmtMoney(row.totalPaid)}</strong>
                       </div>
                       <div className="text-right">
-                        <span className="text-[10px] text-neutral-400 block">Re Cash</span>
-                        <strong className="text-amber-300">{fmtMoney(row.reCash)}</strong>
+                        <span className="text-[10px] text-slate-500 block">Re Cash</span>
+                        <strong className="text-amber-800">{fmtMoney(row.reCash)}</strong>
                       </div>
                     </div>
                     <div className="flex items-center justify-end gap-2">
@@ -5237,7 +5269,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                           setSelectedDateIso(row.dateIso);
                           scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-neutral-800 text-neutral-100 font-bold cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-bold cursor-pointer"
                       >
                         Open
                       </button>
@@ -5253,7 +5285,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSaveDayAccounting(row.dateIso, 'save_changes')}
-                          className="px-3 py-1.5 rounded-lg bg-amber-500 text-neutral-950 font-black cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black cursor-pointer"
                         >
                           Save Changes
                         </button>
@@ -5261,7 +5293,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         <button
                           type="button"
                           onClick={() => handleUnlockDateForEdit(row.dateIso)}
-                          className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/50 font-black cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-400 font-black cursor-pointer"
                         >
                           Edit
                         </button>
@@ -5278,36 +5310,36 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {dayAuditLogs.length > 0 && (
           <section
             data-testid="details-day-audit-history"
-            className="bg-[#11141b] border border-emerald-500/35 rounded-2xl overflow-hidden"
+            className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md"
           >
-            <div className="px-4 py-2.5 bg-[#171a22] border-b border-neutral-800 flex items-center justify-between">
+            <div className="px-4 py-3 bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-xs sm:text-sm font-black text-emerald-300">
+                <History className="w-4 h-4 text-emerald-700" />
+                <h3 className="text-sm lg:text-base font-black text-slate-900">
                   Daily Accounting Save &amp; Edit Audit History
                 </h3>
               </div>
-              <span className="text-[11px] font-mono text-neutral-400">{dayAuditLogs.length} entries</span>
+              <span className="text-xs font-mono text-slate-500">{dayAuditLogs.length} entries</span>
             </div>
-            <div className="divide-y divide-neutral-800/80 text-xs max-h-52 overflow-y-auto">
+            <div className="divide-y divide-slate-200 text-xs lg:text-sm max-h-56 overflow-y-auto hisab-scrollbar-visible">
               {dayAuditLogs.map((entry) => (
-                <div key={entry.id} className="px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div key={entry.id} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-bold text-amber-300">
+                    <span className="font-mono font-bold text-amber-800">
                       {formatReadableDateFromIso(entry.dateIso)}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
+                      className={`px-2 py-0.5 rounded text-[11px] font-black uppercase ${
                         entry.action === 'edited'
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
-                          : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                          ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                          : 'bg-emerald-50 text-emerald-800 border border-emerald-300'
                       }`}
                     >
                       {entry.action === 'edited' ? 'Edited & Re-Locked' : 'Saved & Locked'}
                     </span>
-                    {entry.summary && <span className="text-neutral-300">{entry.summary}</span>}
+                    {entry.summary && <span className="text-slate-700">{entry.summary}</span>}
                   </div>
-                  <div className="text-[11px] font-mono text-neutral-400">
+                  <div className="text-xs font-mono text-slate-500">
                     {entry.actorEmail} ({entry.actorRole}) · {new Date(entry.timestamp).toLocaleString('en-PK')}
                   </div>
                 </div>
@@ -5320,29 +5352,29 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {auditLogs.length > 0 && (
           <section
             data-testid="details-opening-cash-audit"
-            className="bg-[#11141b] border border-neutral-800 rounded-2xl overflow-hidden"
+            className="bg-white border-2 border-amber-400/75 rounded-2xl overflow-hidden shadow-md"
           >
-            <div className="px-4 py-2.5 bg-[#171a22] border-b border-neutral-800 flex items-center justify-between">
+            <div className="px-4 py-3 bg-gradient-to-r from-amber-50 via-white to-amber-50 border-b border-amber-300 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-amber-400" />
-                <h3 className="text-xs sm:text-sm font-black text-amber-300">
+                <History className="w-4 h-4 text-amber-700" />
+                <h3 className="text-sm lg:text-base font-black text-slate-900">
                   Opening Cash Edit Audit History
                 </h3>
               </div>
-              <span className="text-[11px] font-mono text-neutral-400">{auditLogs.length} entries</span>
+              <span className="text-xs font-mono text-slate-500">{auditLogs.length} entries</span>
             </div>
-            <div className="divide-y divide-neutral-800/80 text-xs max-h-48 overflow-y-auto">
+            <div className="divide-y divide-slate-200 text-xs lg:text-sm max-h-52 overflow-y-auto hisab-scrollbar-visible">
               {auditLogs.map((a) => (
-                <div key={a.id} className="px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div key={a.id} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-mono font-bold text-amber-300">{formatReadableDateFromIso(a.dateIso)}</span>
-                    <span className="text-neutral-500 mx-1.5">·</span>
-                    <span className="font-semibold text-white">
+                    <span className="font-mono font-bold text-amber-800">{formatReadableDateFromIso(a.dateIso)}</span>
+                    <span className="text-slate-400 mx-1.5">·</span>
+                    <span className="font-semibold text-slate-900">
                       Rs. {fmtMoney(a.previousAmount)} → Rs. {fmtMoney(a.newAmount)}
                     </span>
-                    {a.reason && <span className="text-neutral-400 ml-2">({a.reason})</span>}
+                    {a.reason && <span className="text-slate-500 ml-2">({a.reason})</span>}
                   </div>
-                  <div className="text-[11px] font-mono text-neutral-400">
+                  <div className="text-xs font-mono text-slate-500">
                     {a.actorEmail} ({a.actorRole}) · {new Date(a.timestamp).toLocaleString('en-PK')}
                   </div>
                 </div>
@@ -5356,48 +5388,48 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
         {/* ================================================================= */}
         <section
           data-testid="section-remaining-all-days-credit"
-          className="bg-[#11141b] text-white border-2 border-amber-500/40 rounded-2xl p-4 sm:p-5 shadow-lg"
+          className="bg-white text-slate-900 border-2 border-amber-400 rounded-2xl p-4 sm:p-5 shadow-md"
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <h2 className="text-sm sm:text-base font-black uppercase tracking-wide text-amber-300">
+              <h2 className="text-base lg:text-lg font-black uppercase tracking-wide text-slate-900">
                 Remaining All Days Credit
               </h2>
-              <p className="text-xs text-neutral-300 mt-0.5">
+              <p className="text-xs lg:text-sm text-slate-600 mt-0.5">
                 Total credit given across all saved days − Total credit recovered across all saved days = Remaining Credit
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-              <div className="bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2">
-                <span className="text-neutral-400 block text-[10px] font-bold uppercase">Prev. Credit</span>
-                <strong className="text-sm font-mono font-black tabular-nums text-white">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs lg:text-sm">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                <span className="text-slate-500 block text-[11px] font-bold uppercase">Prev. Credit</span>
+                <strong className="text-sm lg:text-base font-mono font-black tabular-nums text-slate-900">
                   Rs. {fmtMoney(allDaysCredit.previousRemainingCredit)}
                 </strong>
               </div>
-              <div className="bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2">
-                <span className="text-yellow-300 block text-[10px] font-bold uppercase">+ Today Qarz</span>
-                <strong className="text-sm font-mono font-black tabular-nums text-yellow-300">
+              <div className="bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5">
+                <span className="text-rose-700 block text-[11px] font-bold uppercase">+ Today Qarz</span>
+                <strong className="text-sm lg:text-base font-mono font-black tabular-nums text-rose-700">
                   Rs. {fmtMoney(allDaysCredit.todayQarz)}
                 </strong>
               </div>
-              <div className="bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2">
-                <span className="text-purple-300 block text-[10px] font-bold uppercase">− Today Receive</span>
-                <strong className="text-sm font-mono font-black tabular-nums text-purple-300">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+                <span className="text-emerald-700 block text-[11px] font-bold uppercase">− Today Receive</span>
+                <strong className="text-sm lg:text-base font-mono font-black tabular-nums text-emerald-700">
                   Rs. {fmtMoney(allDaysCredit.todayKarazReceive)}
                 </strong>
               </div>
-              <div className="bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2">
-                <span className="text-neutral-400 block text-[10px] font-bold uppercase">All Given / Rec</span>
-                <strong className="text-xs font-mono font-black tabular-nums text-neutral-200">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                <span className="text-slate-500 block text-[11px] font-bold uppercase">All Given / Rec</span>
+                <strong className="text-xs lg:text-sm font-mono font-black tabular-nums text-slate-800">
                   {fmtMoney(allDaysCredit.totalCreditGivenAllDays)} / {fmtMoney(allDaysCredit.totalCreditRecoveredAllDays)}
                 </strong>
               </div>
-              <div className="bg-amber-500 rounded-xl px-3.5 py-2 flex flex-col justify-center col-span-2 sm:col-span-1">
-                <span className="text-neutral-900 block text-[10px] font-black uppercase">Remaining Credit</span>
+              <div className="bg-gradient-to-r from-amber-400 to-yellow-400 border border-amber-500 rounded-xl px-4 py-2.5 flex flex-col justify-center col-span-2 sm:col-span-1 shadow-xs">
+                <span className="text-slate-900 block text-[11px] font-black uppercase">Remaining Credit</span>
                 <strong
                   data-testid="remaining-all-days-credit-value"
-                  className="text-base sm:text-lg font-mono font-black tabular-nums text-neutral-950"
+                  className="text-lg lg:text-xl font-mono font-black tabular-nums text-slate-950"
                 >
                   Rs. {fmtMoney(allDaysCredit.remainingAllDaysCredit)}
                 </strong>
@@ -5409,28 +5441,28 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
 
       {/* CONFIRMATION MODAL FOR DELETIONS */}
       {pendingDeleteAction && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div
             data-testid="delete-confirm-modal"
-            className="w-full max-w-sm bg-[#11141b] border-2 border-rose-500 rounded-2xl p-5 space-y-4 text-xs shadow-2xl"
+            className="w-full max-w-md bg-white border-2 border-rose-500 rounded-2xl p-6 space-y-4 text-sm shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-              <h3 className="text-sm font-black text-rose-300">{pendingDeleteAction.title}</h3>
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-black text-rose-700">{pendingDeleteAction.title}</h3>
               <button
                 type="button"
                 onClick={() => setPendingDeleteAction(null)}
-                className="p-1 text-neutral-400 hover:text-white cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-neutral-200 font-semibold">{pendingDeleteAction.description}</p>
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+            <p className="text-slate-700 font-semibold">{pendingDeleteAction.description}</p>
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 data-testid="delete-confirm-cancel"
                 onClick={() => setPendingDeleteAction(null)}
-                className="px-4 py-2 rounded-xl border border-neutral-700 text-neutral-300 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold cursor-pointer hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -5442,7 +5474,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   setPendingDeleteAction(null);
                   notify('info', 'Entry deleted cleanly.');
                 }}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -5453,33 +5485,33 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
 
       {/* MODAL 1: PURCHASE PAYMENT SPLIT EDITOR */}
       {splitEditorTarget && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveSplitEditor}
-            className="w-full max-w-md bg-[#11141b] rounded-2xl border-2 border-blue-500 shadow-2xl p-5 space-y-4 text-xs"
+            className="w-full max-w-md bg-white rounded-2xl border-2 border-amber-500 shadow-2xl p-6 space-y-4 text-sm"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-sm font-black text-blue-300 flex items-center gap-1.5">
-                  <Edit3 className="w-4 h-4" />
+                <h3 className="text-base font-black text-slate-900 flex items-center gap-1.5">
+                  <Edit3 className="w-4 h-4 text-amber-600" />
                   <span>Split Purchase Payment</span>
                 </h3>
-                <p className="text-xs text-neutral-400 font-semibold">
+                <p className="text-xs text-slate-500 font-semibold mt-0.5">
                   {splitEditorTarget.label} · Bill Total: Rs. {fmtMoney(splitEditorTarget.total)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSplitEditorTarget(null)}
-                className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <label className="font-bold text-neutral-200">Cash Paid (Cash Drawer)</label>
+                <label className="font-bold text-slate-700">Cash Paid (Cash Drawer)</label>
                 <input
                   type="number"
                   step="any"
@@ -5488,13 +5520,13 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   onChange={(e) =>
                     setSplitEditorTarget({ ...splitEditorTarget, cashAmount: e.target.value })
                   }
-                  className="w-36 text-right font-mono font-black tabular-nums px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white"
+                  className="w-40 h-10 text-right font-mono font-black tabular-nums px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900"
                 />
               </div>
 
               {store.accounts.map((a) => (
                 <div key={a.id} className="flex items-center justify-between gap-3">
-                  <label className="font-bold text-neutral-200">{a.name} Paid</label>
+                  <label className="font-bold text-slate-700">{a.name} Paid</label>
                   <input
                     type="number"
                     step="any"
@@ -5509,13 +5541,13 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                         },
                       })
                     }
-                    className="w-36 text-right font-mono font-black tabular-nums px-2.5 py-1.5 rounded-lg border border-neutral-700 bg-neutral-950 text-white"
+                    className="w-40 h-10 text-right font-mono font-black tabular-nums px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900"
                   />
                 </div>
               ))}
 
               <div className="flex items-center justify-between gap-3">
-                <label className="font-bold text-amber-300">Credit (Remaining Unpaid)</label>
+                <label className="font-bold text-amber-800">Credit (Remaining Unpaid)</label>
                 <input
                   type="number"
                   step="any"
@@ -5524,22 +5556,22 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   onChange={(e) =>
                     setSplitEditorTarget({ ...splitEditorTarget, creditAmount: e.target.value })
                   }
-                  className="w-36 text-right font-mono font-black tabular-nums px-2.5 py-1.5 rounded-lg border border-amber-500/40 bg-neutral-950 text-amber-300"
+                  className="w-40 h-10 text-right font-mono font-black tabular-nums px-3 rounded-xl border border-amber-400 bg-amber-50 text-amber-900"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setSplitEditorTarget(null)}
-                className="px-4 py-2 rounded-xl border border-neutral-700 text-neutral-300 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold cursor-pointer hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer"
               >
                 Save Split
               </button>
@@ -5550,36 +5582,36 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
 
       {/* MODAL 2: ACCOUNT TRANSFER */}
       {isTransferOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleAddTransfer}
-            className="w-full max-w-md bg-[#11141b] rounded-2xl border-2 border-amber-500 shadow-2xl p-5 space-y-4 text-xs"
+            className="w-full max-w-md bg-white rounded-2xl border-2 border-amber-500 shadow-2xl p-6 space-y-4 text-sm"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-              <h3 className="text-sm font-black text-amber-300 flex items-center gap-1.5">
-                <ArrowLeftRight className="w-4 h-4" />
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-black text-slate-900 flex items-center gap-1.5">
+                <ArrowLeftRight className="w-4 h-4 text-amber-600" />
                 <span>Account-to-Account Transfer</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setIsTransferOpen(false)}
-                className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-[11px] text-neutral-300 font-semibold">
+            <p className="text-xs text-slate-600 font-semibold">
               Moves funds cleanly between Cash Drawer, {easypaisaLabel}, {bankLabel}, or custom accounts — added to cash only once without double counting.
             </p>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">From Account</label>
+                <label className="font-bold text-slate-700 block mb-1">From Account</label>
                 <select
                   value={trFrom}
                   onChange={(e) => setTrFrom(e.target.value)}
-                  className="w-full px-2.5 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                 >
                   {paymentAccountOptions.map((o) => (
                     <option key={o.id} value={o.id}>
@@ -5589,11 +5621,11 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 </select>
               </div>
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">To Account</label>
+                <label className="font-bold text-slate-700 block mb-1">To Account</label>
                 <select
                   value={trTo}
                   onChange={(e) => setTrTo(e.target.value)}
-                  className="w-full px-2.5 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                 >
                   {paymentAccountOptions.map((o) => (
                     <option key={o.id} value={o.id}>
@@ -5604,9 +5636,9 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">Amount (Rs.)</label>
+                <label className="font-bold text-slate-700 block mb-1">Amount (Rs.)</label>
                 <input
                   type="number"
                   step="any"
@@ -5614,32 +5646,32 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   value={trAmount}
                   onChange={(e) => setTrAmount(e.target.value)}
                   placeholder="0"
-                  className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono font-black text-right tabular-nums"
+                  className="w-full h-11 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-black text-right tabular-nums"
                 />
               </div>
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">Details / Reference</label>
+                <label className="font-bold text-slate-700 block mb-1">Details / Reference</label>
                 <input
                   type="text"
                   value={trDetails}
                   onChange={(e) => setTrDetails(e.target.value)}
                   placeholder="e.g. Transfer to Cash Drawer"
-                  className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setIsTransferOpen(false)}
-                className="px-4 py-2 rounded-xl border border-neutral-700 text-neutral-300 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold cursor-pointer hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer"
               >
                 Record Transfer
               </button>
@@ -5650,19 +5682,19 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
 
       {/* MODAL 3: CREATE CUSTOM ACCOUNT */}
       {isAddAccountOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleAddCustomAccount}
-            className="w-full max-w-md bg-[#11141b] rounded-2xl border-2 border-amber-500 shadow-2xl p-5 space-y-4 text-xs"
+            className="w-full max-w-md bg-white rounded-2xl border-2 border-amber-500 shadow-2xl p-6 space-y-4 text-sm"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-              <h3 className="text-sm font-black text-amber-300">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-black text-slate-900">
                 Create Custom Account (Separate Ledger)
               </h3>
               <button
                 type="button"
                 onClick={() => setIsAddAccountOpen(false)}
-                className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -5670,7 +5702,7 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
 
             <div className="space-y-3">
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">
+                <label className="font-bold text-slate-700 block mb-1">
                   Account Name (e.g. JazzCash, HBL, Meezan Bank)
                 </label>
                 <input
@@ -5678,11 +5710,11 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   value={newAccountName}
                   onChange={(e) => setNewAccountName(e.target.value)}
                   placeholder="JazzCash"
-                  className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                 />
               </div>
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">
+                <label className="font-bold text-slate-700 block mb-1">
                   Initial Opening Balance (Rs.)
                 </label>
                 <input
@@ -5690,22 +5722,22 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                   step="any"
                   value={newAccountOpening}
                   onChange={(e) => setNewAccountOpening(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono font-black text-right tabular-nums"
+                  className="w-full h-11 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-black text-right tabular-nums"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setIsAddAccountOpen(false)}
-                className="px-4 py-2 rounded-xl border border-neutral-700 text-neutral-300 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold cursor-pointer hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer"
               >
                 Create Account
               </button>
@@ -5716,23 +5748,23 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
 
       {/* MODAL 4: RENAME WALLET / ACCOUNT LABEL */}
       {renameTarget && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleRenameAccount}
-            className="w-full max-w-sm bg-[#11141b] rounded-2xl border-2 border-amber-500 shadow-2xl p-5 space-y-4 text-xs"
+            className="w-full max-w-sm bg-white rounded-2xl border-2 border-amber-500 shadow-2xl p-6 space-y-4 text-sm"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-              <h3 className="text-sm font-black text-amber-300">Rename Account Label</h3>
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-black text-slate-900">Rename Account Label</h3>
               <button
                 type="button"
                 onClick={() => setRenameTarget(null)}
-                className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div>
-              <label className="font-bold text-neutral-300 block mb-1">
+              <label className="font-bold text-slate-700 block mb-1">
                 Account Label (e.g. Easypaisa, JazzCash, Mobile Wallet, HBL)
               </label>
               <input
@@ -5740,21 +5772,21 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                 aria-label="Account Label"
                 value={renameTarget.name}
                 onChange={(e) => setRenameTarget({ ...renameTarget, name: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                 autoFocus
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setRenameTarget(null)}
-                className="px-4 py-2 rounded-xl border border-neutral-700 text-neutral-300 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold cursor-pointer hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer"
               >
                 Save Label
               </button>
@@ -5765,43 +5797,43 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
 
       {/* MODAL 5: EDIT REGISTER ENTRY */}
       {editingRow && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveEditedRow}
-            className="w-full max-w-md bg-[#11141b] rounded-2xl border-2 border-amber-500 shadow-2xl p-5 space-y-4 text-xs"
+            className="w-full max-w-md bg-white rounded-2xl border-2 border-amber-500 shadow-2xl p-6 space-y-4 text-sm"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-              <h3 className="text-sm font-black text-amber-300 flex items-center gap-1.5">
-                <Edit3 className="w-4 h-4" />
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-black text-slate-900 flex items-center gap-1.5">
+                <Edit3 className="w-4 h-4 text-amber-600" />
                 <span>Edit Register Entry</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingRow(null)}
-                className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {editingRow.kind === 'purchase' && (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Supplier Name</label>
+                  <label className="font-bold text-slate-700 block mb-1">Supplier Name</label>
                   <input
                     type="text"
                     value={editingRow.supplierName}
                     onChange={(e) => setEditingRow({ ...editingRow, supplierName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="font-bold text-neutral-300 block mb-1">Payment Method</label>
+                    <label className="font-bold text-slate-700 block mb-1">Payment Method</label>
                     <select
                       value={editingRow.paymentMethod}
                       onChange={(e) => setEditingRow({ ...editingRow, paymentMethod: e.target.value })}
-                      className="w-full px-2 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                      className="w-full h-10 px-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                     >
                       <option value="cash">Cash</option>
                       {store.accounts.map((a) => (
@@ -5813,83 +5845,83 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="font-bold text-neutral-300 block mb-1">Amount (Rs.)</label>
+                    <label className="font-bold text-slate-700 block mb-1">Amount (Rs.)</label>
                     <input
                       type="number"
                       step="any"
                       value={editingRow.amount}
                       onChange={(e) => setEditingRow({ ...editingRow, amount: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono font-black text-right tabular-nums"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-black text-right tabular-nums"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Notes</label>
+                  <label className="font-bold text-slate-700 block mb-1">Notes</label>
                   <input
                     type="text"
                     value={editingRow.notes}
                     onChange={(e) => setEditingRow({ ...editingRow, notes: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900"
                   />
                 </div>
               </div>
             )}
 
             {editingRow.kind === 'qarz' && (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Customer Name</label>
+                  <label className="font-bold text-slate-700 block mb-1">Customer Name</label>
                   <input
                     type="text"
                     readOnly={editingRow.source === 'auto_ledger'}
                     value={editingRow.customerName}
                     onChange={(e) => setEditingRow({ ...editingRow, customerName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Details</label>
+                  <label className="font-bold text-slate-700 block mb-1">Details</label>
                   <input
                     type="text"
                     value={editingRow.details}
                     onChange={(e) => setEditingRow({ ...editingRow, details: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Amount (Rs.)</label>
+                  <label className="font-bold text-slate-700 block mb-1">Amount (Rs.)</label>
                   <input
                     type="number"
                     step="any"
                     value={editingRow.amount}
                     onChange={(e) => setEditingRow({ ...editingRow, amount: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono font-black text-right tabular-nums"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-black text-right tabular-nums"
                   />
                 </div>
               </div>
             )}
 
             {editingRow.kind === 'karaz' && (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Customer Name</label>
+                  <label className="font-bold text-slate-700 block mb-1">Customer Name</label>
                   <input
                     type="text"
                     readOnly={editingRow.source === 'auto_ledger'}
                     value={editingRow.customerName}
                     onChange={(e) => setEditingRow({ ...editingRow, customerName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="font-bold text-neutral-300 block mb-1">Account</label>
+                    <label className="font-bold text-slate-700 block mb-1">Account</label>
                     <select
                       value={editingRow.receiveToAccountId}
                       onChange={(e) =>
                         setEditingRow({ ...editingRow, receiveToAccountId: e.target.value })
                       }
-                      className="w-full px-2 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                      className="w-full h-10 px-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                     >
                       {paymentAccountOptions.map((opt) => (
                         <option key={opt.id} value={opt.id}>
@@ -5899,48 +5931,48 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="font-bold text-neutral-300 block mb-1">Amount (Rs.)</label>
+                    <label className="font-bold text-slate-700 block mb-1">Amount (Rs.)</label>
                     <input
                       type="number"
                       step="any"
                       value={editingRow.amount}
                       onChange={(e) => setEditingRow({ ...editingRow, amount: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono font-black text-right tabular-nums"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-black text-right tabular-nums"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Details</label>
+                  <label className="font-bold text-slate-700 block mb-1">Details</label>
                   <input
                     type="text"
                     value={editingRow.details}
                     onChange={(e) => setEditingRow({ ...editingRow, details: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900"
                   />
                 </div>
               </div>
             )}
 
             {editingRow.kind === 'expense' && (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Expense Name</label>
+                  <label className="font-bold text-slate-700 block mb-1">Expense Name</label>
                   <input
                     type="text"
                     value={editingRow.name}
                     onChange={(e) => setEditingRow({ ...editingRow, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="font-bold text-neutral-300 block mb-1">Paid From</label>
+                    <label className="font-bold text-slate-700 block mb-1">Paid From</label>
                     <select
                       value={editingRow.paidFromAccountId}
                       onChange={(e) =>
                         setEditingRow({ ...editingRow, paidFromAccountId: e.target.value })
                       }
-                      className="w-full px-2 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                      className="w-full h-10 px-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                     >
                       {paymentAccountOptions.map((opt) => (
                         <option key={opt.id} value={opt.id}>
@@ -5950,13 +5982,13 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="font-bold text-neutral-300 block mb-1">Amount (Rs.)</label>
+                    <label className="font-bold text-slate-700 block mb-1">Amount (Rs.)</label>
                     <input
                       type="number"
                       step="any"
                       value={editingRow.amount}
                       onChange={(e) => setEditingRow({ ...editingRow, amount: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono font-black text-right tabular-nums"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-black text-right tabular-nums"
                     />
                   </div>
                 </div>
@@ -5964,35 +5996,35 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
             )}
 
             {editingRow.kind === 'account_tx' && (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Transaction Details</label>
+                  <label className="font-bold text-slate-700 block mb-1">Transaction Details</label>
                   <input
                     type="text"
                     value={editingRow.details}
                     onChange={(e) => setEditingRow({ ...editingRow, details: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="font-bold text-emerald-400 block mb-1">Paid (+ Deposit to Acct)</label>
+                    <label className="font-bold text-emerald-700 block mb-1">Paid (+ Deposit to Acct)</label>
                     <input
                       type="number"
                       step="any"
                       value={editingRow.paid}
                       onChange={(e) => setEditingRow({ ...editingRow, paid: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono font-black text-right tabular-nums"
+                      className="w-full h-10 px-3 rounded-xl border border-emerald-400 bg-emerald-50/40 text-emerald-800 font-mono font-black text-right tabular-nums"
                     />
                   </div>
                   <div>
-                    <label className="font-bold text-rose-400 block mb-1">Received (− Withdraw to Cash)</label>
+                    <label className="font-bold text-rose-700 block mb-1">Received (− Withdraw to Cash)</label>
                     <input
                       type="number"
                       step="any"
                       value={editingRow.received}
                       onChange={(e) => setEditingRow({ ...editingRow, received: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono font-black text-right tabular-nums"
+                      className="w-full h-10 px-3 rounded-xl border border-rose-400 bg-rose-50/40 text-rose-800 font-mono font-black text-right tabular-nums"
                     />
                   </div>
                 </div>
@@ -6000,53 +6032,53 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
             )}
 
             {editingRow.kind === 'transfer' && (
-              <div className="space-y-2.5">
-                <div className="px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-neutral-300 font-bold">
+              <div className="space-y-3">
+                <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-slate-700 font-bold">
                   Route:{' '}
-                  <span className="text-amber-300">
+                  <span className="text-amber-800">
                     {paymentAccountOptions.find((o) => o.id === editingRow.fromAccountId)?.label || editingRow.fromAccountId}
                   </span>{' '}
                   →{' '}
-                  <span className="text-emerald-400">
+                  <span className="text-emerald-700">
                     {paymentAccountOptions.find((o) => o.id === editingRow.toAccountId)?.label || editingRow.toAccountId}
                   </span>
                 </div>
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Details</label>
+                  <label className="font-bold text-slate-700 block mb-1">Details</label>
                   <input
                     type="text"
                     value={editingRow.details}
                     onChange={(e) => setEditingRow({ ...editingRow, details: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-amber-300 block mb-1">Amount (Rs.)</label>
+                  <label className="font-bold text-amber-800 block mb-1">Amount (Rs.)</label>
                   <input
                     type="number"
                     step="any"
                     min="0"
                     value={editingRow.amount}
                     onChange={(e) => setEditingRow({ ...editingRow, amount: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono font-black text-right tabular-nums"
+                    className="w-full h-10 px-3 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 font-mono font-black text-right tabular-nums"
                   />
                 </div>
               </div>
             )}
 
             {(editingRow.kind === 'kitchen' || editingRow.kind === 'extra') && (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Description / Details</label>
+                  <label className="font-bold text-slate-700 block mb-1">Description / Details</label>
                   <input
                     type="text"
                     value={editingRow.details}
                     onChange={(e) => setEditingRow({ ...editingRow, details: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">
+                  <label className="font-bold text-slate-700 block mb-1">
                     {editingRow.kind === 'kitchen' ? 'Amount (Rs.)' : 'Amount Note (Optional Rs.)'}
                   </label>
                   <input
@@ -6054,23 +6086,23 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
                     step="any"
                     value={editingRow.amount}
                     onChange={(e) => setEditingRow({ ...editingRow, amount: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono font-black text-right tabular-nums"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono font-black text-right tabular-nums"
                   />
                 </div>
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setEditingRow(null)}
-                className="px-4 py-2 rounded-xl border border-neutral-700 text-neutral-300 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold cursor-pointer hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer"
               >
                 Save Changes
               </button>
@@ -6080,57 +6112,57 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
       )}
 
       {quickNewCustomerTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSaveQuickNewCustomer}
-            className="bg-[#11141b] border border-amber-500/40 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-3 text-xs"
+            className="bg-white border-2 border-amber-500 rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-3.5 text-sm"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2.5">
-              <h3 className="text-sm font-black text-amber-400">Add New Customer</h3>
-              <span className="font-mono text-[11px] font-bold text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-black text-slate-900">Add New Customer</h3>
+              <span className="font-mono text-xs font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-md">
                 {generateUniqueCustomerCode(customers)}
               </span>
             </div>
             <div>
-              <label className="font-bold text-neutral-300 block mb-1">Customer Name *</label>
+              <label className="font-bold text-slate-700 block mb-1">Customer Name *</label>
               <input
                 type="text"
                 required
                 value={quickNewCustName}
                 onChange={(e) => setQuickNewCustName(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-bold"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold"
               />
             </div>
             <div>
-              <label className="font-bold text-neutral-300 block mb-1">Mobile Number</label>
+              <label className="font-bold text-slate-700 block mb-1">Mobile Number</label>
               <input
                 type="tel"
                 value={quickNewCustPhone}
                 onChange={(e) => setQuickNewCustPhone(e.target.value)}
                 placeholder="03XX-XXXXXXX"
-                className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white font-mono"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono"
               />
             </div>
             <div>
-              <label className="font-bold text-neutral-300 block mb-1">Address (Optional)</label>
+              <label className="font-bold text-slate-700 block mb-1">Address (Optional)</label>
               <input
                 type="text"
                 value={quickNewCustAddress}
                 onChange={(e) => setQuickNewCustAddress(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-700 bg-neutral-950 text-white"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setQuickNewCustomerTarget(null)}
-                className="px-3.5 py-2 rounded-xl border border-neutral-700 text-neutral-300 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold cursor-pointer hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer"
               >
                 Save & Select
               </button>
@@ -6141,3 +6173,4 @@ export const DetailsDailyHisabPage: React.FC<DetailsDailyHisabPageProps> = ({
     </div>
   );
 };
+

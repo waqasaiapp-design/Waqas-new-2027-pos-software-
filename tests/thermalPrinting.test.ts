@@ -590,21 +590,37 @@ async function runBrowserAndPdfVerification() {
       'ReceiptModal did not open after New Sale F10-Print'
     );
 
-    // Verify all required invoice fields appear in ReceiptModal DOM
-    const receiptModalText = await cdp.eval<string>(`document.querySelector('#printable-receipt').innerText`);
-    const receiptUpper = receiptModalText.toUpperCase();
-    for (const expected of ['WAQAS MART', 'INVOICE NO:', 'DATE / TIME:', 'CUSTOMER:', 'DISCOUNT', 'GRAND TOTAL', 'PAYMENT METHOD:', 'PAID AMOUNT:', 'REMAINING BALANCE:']) {
-      assert(receiptUpper.includes(expected), `ReceiptModal missing "${expected}"`);
-    }
-
-    // Verify Print Preview toggle works
-    await cdp.eval(`document.querySelector('[data-testid="receipt-print-preview-toggle"]').click()`);
+    // Verify Thermal Print Preview iframe loads automatically & contains permanent Software Owner branding + all invoice fields
     await waitUntil(
-      () => cdp!.eval(`Boolean(document.querySelector('[data-testid="receipt-thermal-preview-iframe"]'))`),
-      4000,
-      'Thermal Print Preview iframe did not appear'
+      () =>
+        cdp!.eval(
+          `Boolean(document.querySelector('[data-testid="receipt-thermal-preview-iframe"]')?.contentDocument?.body?.innerText?.includes('WAQAS MART'))`
+        ),
+      5000,
+      'Thermal Print Preview iframe did not populate'
     );
-    await cdp.eval(`document.querySelector('[data-testid="receipt-print-preview-toggle"]').click()`);
+    const receiptModalText = await cdp.eval<string>(
+      `document.querySelector('[data-testid="receipt-thermal-preview-iframe"]').contentDocument.body.innerText`
+    );
+    const receiptUpper = receiptModalText.toUpperCase();
+    for (const expected of [
+      'WAQAS POS SOFTWARE',
+      'MUHAMMAD WAQAS',
+      '03228570782',
+      '03429634133',
+      'BEST POS SOFTWARE',
+      'WAQAS MART',
+      'INVOICE #:',
+      'DATE & TIME:',
+      'CUSTOMER:',
+      'DISCOUNT',
+      'GRAND TOTAL',
+      'PAYMENT METHOD:',
+      'PAID AMOUNT:',
+      'REMAINING BALANCE:',
+    ]) {
+      assert(receiptUpper.includes(expected), `ReceiptModal iframe missing "${expected}"`);
+    }
 
     // Trigger Print Bill -> verify isolated iframe print job
     await cdp.eval(`document.querySelector('[data-testid="receipt-print-bill-btn"]').click()`);

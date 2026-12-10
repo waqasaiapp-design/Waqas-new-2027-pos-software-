@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   Landmark,
   Plus,
+  Printer,
   Search,
   Trash2,
   Wallet,
@@ -39,6 +40,7 @@ import {
   renameWalletAccountInStore,
   roundMoney2,
 } from '../utils/detailsDailyHisabHelpers';
+import { printAccountLedgerReport } from '../utils/printerService';
 
 interface BankWalletLedgerPageProps {
   transactions: SaleTransaction[];
@@ -404,7 +406,10 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
     e.preventDefault();
     const d = drafts[key];
     const amt = roundMoney2(Number(d.amount) || 0);
-    if (amt <= 0) return;
+    if (amt <= 0) {
+      showFeedback('Please enter an amount greater than 0.');
+      return;
+    }
     const txDateIso = d.dateIso || todayIso;
     const acctLabel = key === 'bank' ? bankName : walletName;
     const desc =
@@ -613,6 +618,55 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
 
   const storeTitle = branding?.storeName?.trim() || 'WAQAS MART';
 
+  const handleHorizontalWheelScroll = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (e.shiftKey && Math.abs(e.deltaY) > 0) {
+      e.currentTarget.scrollLeft += e.deltaY;
+    }
+  };
+
+  const handlePrintAccountLedger = async (key: AccountSectionKey) => {
+    const isBank = key === 'bank';
+    const view = isBank ? bankView : walletView;
+    const accountName = isBank ? bankName : walletName;
+    const singleDate = acctDateFilter[key].trim();
+    const effFrom = singleDate || globalDateFrom.trim();
+    const effTo = singleDate || globalDateTo.trim();
+    const dateFilterLabel = singleDate
+      ? `Date: ${singleDate}`
+      : effFrom || effTo
+        ? `Period: ${effFrom || 'Start'} to ${effTo || 'Today'}`
+        : 'Complete History';
+
+    const chronologicalRows = [...view.rows].reverse();
+    const res = await printAccountLedgerReport({
+      ledgerType: isBank ? 'bank' : 'wallet',
+      accountName,
+      accountDetails: `${storeTitle} · ${isBank ? 'Bank Ledger' : 'Mobile Wallet Ledger'}`,
+      dateFilterLabel,
+      openingBalance: view.opening,
+      totalReceived: view.plusTotal,
+      totalPaid: view.minusTotal,
+      transferIn: view.transferIn,
+      transferOut: view.transferOut,
+      closingBalance: view.closing,
+      entries: chronologicalRows.map((entry) => ({
+        date: entry.formattedDate || entry.dateIso,
+        time: entry.createdAt ? formatLocalTimeFromIso(entry.createdAt) : undefined,
+        details: entry.details,
+        category: `${getSourceBadgeText(entry.source)}${entry.notes ? ` · ${entry.notes}` : ''}`,
+        direction: entry.balanceDelta >= 0 ? 'in' : 'out',
+        amount: Math.abs(entry.balanceDelta || entry.received || entry.paid || 0),
+        runningBalance: entry.runningBalance,
+      })),
+      branding,
+    });
+    if (res.ok) {
+      showFeedback(`${accountName} ledger print opened (${res.message}).`);
+    } else {
+      showFeedback(`Unable to print ${accountName} ledger: ${res.message}`);
+    }
+  };
+
   const renderAccountLedgerCard = (params: {
     key: AccountSectionKey;
     testId: string;
@@ -630,17 +684,17 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
     return (
       <section
         data-testid={testId}
-        className="bg-[#11141b] border border-amber-500/30 rounded-xl overflow-hidden flex flex-col"
+        className="bg-white border-2 border-amber-400/70 rounded-2xl overflow-hidden shadow-md flex flex-col h-full"
       >
-        {/* Account Header (Black & Gold) */}
-        <div className="bg-gradient-to-r from-[#171a22] via-[#1b1f29] to-[#171a22] px-4 py-3 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-400 flex items-center justify-center shrink-0">
+        {/* Identical White & Gold Account Header */}
+        <div className="bg-gradient-to-r from-amber-50 via-white to-amber-50/75 px-4 sm:px-5 py-4 border-b border-amber-300/75 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-xl bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center shrink-0 shadow-xs">
               {icon}
             </div>
 
             {isRenaming ? (
-              <form onSubmit={handleSaveRename} className="flex flex-wrap items-center gap-1.5">
+              <form onSubmit={handleSaveRename} className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
                   aria-label={`Edit ${key === 'bank' ? 'Bank' : 'Wallet'} Account Name`}
@@ -648,20 +702,20 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                   value={renameDraft}
                   onChange={(e) => setRenameDraft(e.target.value)}
                   placeholder={key === 'bank' ? 'e.g. HBL / Meezan Bank' : 'e.g. JazzCash, Easypaisa, Mobile Wallet'}
-                  className="px-2.5 py-1.5 rounded-lg bg-neutral-950 border border-amber-400 text-white text-sm font-bold focus:outline-none w-48 sm:w-56"
+                  className="px-3 py-2 rounded-xl bg-white border-2 border-amber-400 text-slate-900 text-sm font-bold focus:outline-none w-48 sm:w-56"
                   autoFocus
                 />
                 <button
                   type="submit"
                   data-testid={`${prefixTest}-rename-save-btn`}
-                  className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 text-xs font-black cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs lg:text-sm font-black cursor-pointer whitespace-nowrap shadow-xs"
                 >
                   Save Name
                 </button>
                 <button
                   type="button"
                   onClick={() => setRenamingKey(null)}
-                  className="px-2.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-bold cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs lg:text-sm font-bold cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -670,7 +724,7 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <h2
                   data-testid={`${prefixTest}-ledger-account-name`}
-                  className="text-base sm:text-lg font-black text-amber-300 tracking-tight truncate"
+                  className="text-lg lg:text-xl font-black text-slate-900 tracking-tight truncate"
                 >
                   {label}
                 </h2>
@@ -683,34 +737,46 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                       ? 'Rename Bank Account (e.g. Bank, HBL, Meezan Bank)'
                       : 'Rename Wallet (e.g. Easypaisa, JazzCash, Mobile Wallet)'
                   }
-                  className="p-1.5 rounded-lg bg-neutral-800 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 cursor-pointer shrink-0 transition-colors"
+                  className="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-300 cursor-pointer shrink-0 transition-colors"
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
+                  <Edit3 className="w-4 h-4" />
                 </button>
-                <span className="text-xs text-neutral-400 hidden sm:inline">
-                  · {key === 'bank' ? 'Bank Account Ledger' : 'Custom Wallet Ledger'}
+                <span className="text-xs lg:text-sm text-slate-500 font-semibold hidden sm:inline">
+                  · {key === 'bank' ? 'Bank Account Ledger' : 'Mobile Wallet Ledger'}
                 </span>
               </div>
             )}
           </div>
 
-          <div className="text-right">
-            <div className="text-[11px] font-semibold text-neutral-400">Current Balance</div>
-            <div
-              data-testid={`${prefixTest}-ledger-current-balance`}
-              className="text-lg sm:text-xl font-black font-mono tabular-nums text-amber-300"
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              data-testid={`${prefixTest}-print-ledger-btn`}
+              onClick={() => void handlePrintAccountLedger(key)}
+              className="px-3 py-2 rounded-xl bg-slate-950 hover:bg-black text-amber-300 border border-amber-500 text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
+              title={`Print ${label} Ledger Statement`}
             >
-              Rs. {fmtRs(snapshot?.currentBalance ?? 0)}
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print {key === 'bank' ? 'Bank' : 'Wallet'}</span>
+            </button>
+            <div className="text-right">
+              <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Current Balance</div>
+              <div
+                data-testid={`${prefixTest}-ledger-current-balance`}
+                className="text-xl lg:text-2xl font-black font-mono tabular-nums text-amber-700"
+              >
+                Rs. {fmtRs(snapshot?.currentBalance ?? 0)}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* 4-Column Financial Formula Bar (Opening | + Received | - Paid | Closing) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-800 bg-[#0d1016] border-b border-neutral-800">
+        {/* 4-Column Financial Formula Bar (Opening | + Paid | - Received | Closing) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-slate-50 border-b border-slate-200">
           {/* Opening Balance */}
-          <div className="p-3">
+          <div className="p-3.5 lg:p-4">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold text-neutral-400">
+              <span className="text-xs font-bold text-slate-600">
                 {view.isFilteredByDate ? 'Period Opening' : 'Opening Balance'}
               </span>
               {!view.isFilteredByDate && (
@@ -719,14 +785,14 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                   data-testid={`${prefixTest}-edit-opening-btn`}
                   onClick={() => handleStartEditOpening(key)}
                   title={`Edit ${label} Opening Balance`}
-                  className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 text-amber-300 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white hover:bg-amber-50 text-amber-700 border border-amber-300 cursor-pointer"
                 >
-                  <Edit3 className="w-3 h-3" />
+                  <Edit3 className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
             {isEditingOpening ? (
-              <form onSubmit={handleSaveOpening} className="mt-1 flex items-center gap-1">
+              <form onSubmit={handleSaveOpening} className="mt-1.5 flex items-center gap-1.5">
                 <input
                   type="number"
                   step="any"
@@ -734,28 +800,28 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                   data-testid={`${prefixTest}-opening-input`}
                   value={openingDraft}
                   onChange={(e) => setOpeningDraft(e.target.value)}
-                  className="w-24 px-2 py-1 rounded bg-neutral-950 border border-amber-400 text-white font-mono text-xs font-bold tabular-nums focus:outline-none"
+                  className="w-24 px-2.5 py-1.5 rounded-lg bg-white border-2 border-amber-400 text-slate-900 font-mono text-sm font-bold tabular-nums focus:outline-none"
                   autoFocus
                 />
                 <button
                   type="submit"
                   data-testid={`${prefixTest}-opening-save-btn`}
-                  className="px-2 py-1 rounded bg-amber-500 text-neutral-950 text-[11px] font-black cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer"
                 >
                   Save
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingOpeningKey(null)}
-                  className="p-1 text-neutral-400 hover:text-white cursor-pointer"
+                  className="p-1.5 text-slate-500 hover:text-slate-900 cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               </form>
             ) : (
               <div
                 data-testid={`${prefixTest}-ledger-opening-balance`}
-                className="mt-1 text-sm sm:text-base font-black font-mono tabular-nums text-neutral-100"
+                className="mt-1 text-base lg:text-lg font-black font-mono tabular-nums text-slate-900"
               >
                 Rs. {fmtRs(view.opening)}
               </div>
@@ -763,81 +829,81 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
           </div>
 
           {/* Paid (+) [Deposit / Balance In] */}
-          <div className="p-3">
-            <div className="text-[11px] font-semibold text-neutral-400">Paid (+) Deposit / In</div>
+          <div className="p-3.5 lg:p-4 bg-emerald-50/45">
+            <div className="text-xs font-bold text-emerald-800">Paid (+) Deposit / In</div>
             <div
               data-testid={`${prefixTest}-ledger-total-paid`}
-              className="mt-1 text-sm sm:text-base font-black font-mono tabular-nums text-emerald-400"
+              className="mt-1 text-base lg:text-lg font-black font-mono tabular-nums text-emerald-700"
             >
               + Rs. {fmtRs(view.plusTotal)}
             </div>
           </div>
 
           {/* Received (−) [Withdraw / Balance Out] */}
-          <div className="p-3">
-            <div className="text-[11px] font-semibold text-neutral-400">Received (−) Withdraw / Out</div>
+          <div className="p-3.5 lg:p-4 bg-rose-50/45">
+            <div className="text-xs font-bold text-rose-800">Received (−) Withdraw / Out</div>
             <div
               data-testid={`${prefixTest}-ledger-total-received`}
-              className="mt-1 text-sm sm:text-base font-black font-mono tabular-nums text-rose-400"
+              className="mt-1 text-base lg:text-lg font-black font-mono tabular-nums text-rose-700"
             >
               − Rs. {fmtRs(view.minusTotal)}
             </div>
           </div>
 
           {/* Closing / Current Balance */}
-          <div className="p-3 bg-amber-500/5">
-            <div className="text-[11px] font-semibold text-amber-300/90">
+          <div className="p-3.5 lg:p-4 bg-amber-50/85">
+            <div className="text-xs font-bold text-amber-900">
               {view.isFilteredByDate ? 'Period Closing' : 'Closing Balance'}
             </div>
             <div
               data-testid={`${prefixTest}-ledger-closing-balance`}
-              className="mt-1 text-sm sm:text-base font-black font-mono tabular-nums text-amber-300"
+              className="mt-1 text-base lg:text-lg font-black font-mono tabular-nums text-amber-700"
             >
               Rs. {fmtRs(view.closing)}
             </div>
           </div>
         </div>
 
-        {/* Transfer In / Transfer Out Breakdown Bar */}
-        <div className="px-4 py-1.5 bg-[#0b0e14] border-b border-neutral-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-          <span className="text-neutral-400">
-            Operating In: <strong className="text-emerald-400">+ Rs. {fmtRs(view.operatingPlus)}</strong>
+        {/* Operating vs Transfer Breakdown Bar */}
+        <div className="px-4 sm:px-5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs lg:text-sm font-mono">
+          <span className="text-slate-600">
+            Operating In: <strong className="text-emerald-700">+ Rs. {fmtRs(view.operatingPlus)}</strong>
             {' · '}
-            Operating Out: <strong className="text-rose-400">− Rs. {fmtRs(view.operatingMinus)}</strong>
+            Operating Out: <strong className="text-rose-700">− Rs. {fmtRs(view.operatingMinus)}</strong>
           </span>
-          <span className="text-neutral-400">
-            Transfer In (+): <strong data-testid={`${prefixTest}-ledger-transfer-in`} className="text-blue-300">Rs. {fmtRs(view.transferIn)}</strong>
+          <span className="text-slate-600">
+            Transfer In (+): <strong data-testid={`${prefixTest}-ledger-transfer-in`} className="text-blue-700">Rs. {fmtRs(view.transferIn)}</strong>
             {' · '}
-            Transfer Out (−): <strong data-testid={`${prefixTest}-ledger-transfer-out`} className="text-orange-300">Rs. {fmtRs(view.transferOut)}</strong>
+            Transfer Out (−): <strong data-testid={`${prefixTest}-ledger-transfer-out`} className="text-orange-700">Rs. {fmtRs(view.transferOut)}</strong>
           </span>
         </div>
 
         {/* Date Search & Transaction Search for This Account */}
-        <div className="px-4 py-2.5 bg-[#121620] border-b border-neutral-800 flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-1.5 bg-neutral-950 border border-neutral-700 rounded-lg px-2.5 py-1.5">
-            <Calendar className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+        <div className="px-4 sm:px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2.5 text-xs lg:text-sm">
+          <div className="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 h-10 lg:h-11">
+            <Calendar className="w-4 h-4 text-amber-600 shrink-0" />
             <input
               type="date"
               aria-label={`Search ${label} by Date`}
               data-testid={`${prefixTest}-date-search`}
               value={acctDateFilter[key]}
               onChange={(e) => setAcctDateFilter((p) => ({ ...p, [key]: e.target.value }))}
-              className="bg-transparent text-neutral-100 text-xs font-mono focus:outline-none"
+              className="bg-transparent text-slate-900 text-xs lg:text-sm font-mono focus:outline-none"
             />
             {acctDateFilter[key] && (
               <button
                 type="button"
                 onClick={() => setAcctDateFilter((p) => ({ ...p, [key]: '' }))}
-                className="text-neutral-400 hover:text-amber-300 cursor-pointer"
+                className="text-slate-400 hover:text-amber-700 cursor-pointer"
                 title="Clear date filter"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          <div className="flex-1 min-w-[180px] flex items-center gap-2 bg-neutral-950 border border-neutral-700 rounded-lg px-2.5 py-1.5">
-            <Search className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+          <div className="flex-1 min-w-[180px] flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 h-10 lg:h-11">
+            <Search className="w-4 h-4 text-amber-600 shrink-0" />
             <input
               type="text"
               aria-label={`Search ${label} transactions`}
@@ -845,15 +911,15 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
               value={acctTextSearch[key]}
               onChange={(e) => setAcctTextSearch((p) => ({ ...p, [key]: e.target.value }))}
               placeholder={`Search ${label} descriptions or amounts...`}
-              className="w-full bg-transparent text-neutral-100 placeholder:text-neutral-500 text-xs focus:outline-none"
+              className="w-full bg-transparent text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm focus:outline-none"
             />
             {acctTextSearch[key] && (
               <button
                 type="button"
                 onClick={() => setAcctTextSearch((p) => ({ ...p, [key]: '' }))}
-                className="text-neutral-400 hover:text-white cursor-pointer"
+                className="text-slate-400 hover:text-slate-800 cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -863,7 +929,7 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
         <form
           onSubmit={(e) => handleAddAccountTx(key, e)}
           data-testid={`${prefixTest}-add-tx-form`}
-          className="px-4 py-3 bg-[#151923] border-b border-neutral-800 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs"
+          className="px-4 sm:px-5 py-3.5 bg-amber-50/45 border-b border-amber-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs lg:text-sm"
         >
           <input
             type="date"
@@ -873,7 +939,7 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
             onChange={(e) =>
               setDrafts((p) => ({ ...p, [key]: { ...p[key], dateIso: e.target.value } }))
             }
-            className="sm:col-span-3 px-2.5 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-mono text-xs focus:border-amber-400 focus:outline-none"
+            className="sm:col-span-3 h-10 lg:h-11 px-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-mono text-xs lg:text-sm focus:border-amber-500 focus:outline-none"
           />
 
           <input
@@ -885,10 +951,10 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
             onChange={(e) =>
               setDrafts((p) => ({ ...p, [key]: { ...p[key], description: e.target.value } }))
             }
-            className="sm:col-span-4 px-2.5 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 placeholder:text-neutral-500 text-xs focus:border-amber-400 focus:outline-none"
+            className="sm:col-span-4 h-10 lg:h-11 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm focus:border-amber-500 focus:outline-none"
           />
 
-          <div className="sm:col-span-2 grid grid-cols-2 rounded-lg bg-neutral-950 border border-neutral-700 p-0.5">
+          <div className="sm:col-span-2 grid grid-cols-2 rounded-xl bg-white border border-slate-300 p-1 h-10 lg:h-11">
             <button
               type="button"
               data-testid={`${prefixTest}-dir-paid`}
@@ -896,10 +962,10 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                 setDrafts((p) => ({ ...p, [key]: { ...p[key], direction: 'paid' } }))
               }
               title={`Paid (+) deposits into ${label} & syncs to Details Daily Hisab`}
-              className={`py-1.5 rounded-md font-black text-[11px] cursor-pointer transition-colors ${
+              className={`rounded-lg font-black text-xs cursor-pointer transition-colors ${
                 draft.direction === 'paid'
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-neutral-400 hover:text-white'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-emerald-700'
               }`}
             >
               + Paid
@@ -911,10 +977,10 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                 setDrafts((p) => ({ ...p, [key]: { ...p[key], direction: 'received' } }))
               }
               title={`Received (−) withdraws from ${label} to Cash Drawer & syncs to Details Daily Hisab`}
-              className={`py-1.5 rounded-md font-black text-[11px] cursor-pointer transition-colors ${
+              className={`rounded-lg font-black text-xs cursor-pointer transition-colors ${
                 draft.direction === 'received'
-                  ? 'bg-rose-600 text-white'
-                  : 'text-neutral-400 hover:text-white'
+                  ? 'bg-rose-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-rose-700'
               }`}
             >
               − Rec
@@ -932,13 +998,13 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
             onChange={(e) =>
               setDrafts((p) => ({ ...p, [key]: { ...p[key], amount: e.target.value } }))
             }
-            className="sm:col-span-2 px-2.5 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-right font-mono font-bold text-neutral-100 placeholder:text-neutral-500 text-xs tabular-nums focus:border-amber-400 focus:outline-none"
+            className="sm:col-span-2 h-10 lg:h-11 px-3 rounded-xl bg-white border border-slate-300 text-right font-mono font-bold text-slate-900 placeholder:text-slate-400 text-sm tabular-nums focus:border-amber-500 focus:outline-none"
           />
 
           <button
             type="submit"
             data-testid={`${prefixTest}-add-submit`}
-            className="sm:col-span-1 py-2 px-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+            className="sm:col-span-1 h-10 lg:h-11 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
             title={`Add transaction to ${label}`}
           >
             <Plus className="w-4 h-4" />
@@ -946,29 +1012,32 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
           </button>
         </form>
 
-        {/* Date-Wise Transaction History Table */}
-        <div className="overflow-x-auto flex-1 max-h-[460px] overflow-y-auto">
-          <table className="w-full text-xs border-collapse" data-testid={`${prefixTest}-ledger-table`}>
-            <thead className="sticky top-0 z-10 bg-[#181c26] text-neutral-300 border-b border-neutral-700">
+        {/* Date-Wise Transaction History Table with Real Working Dual Scroll */}
+        <div
+          onWheel={handleHorizontalWheelScroll}
+          className="hisab-scrollbar-visible overflow-x-auto flex-1 max-h-[540px] overflow-y-auto"
+        >
+          <table className="w-full min-w-[680px] text-sm border-collapse" data-testid={`${prefixTest}-ledger-table`}>
+            <thead className="sticky top-0 z-10 bg-slate-100 text-slate-800 border-b-2 border-amber-300/80">
               <tr>
-                <th className="text-left px-3 py-2.5 font-bold whitespace-nowrap">Date / Time</th>
-                <th className="text-left px-3 py-2.5 font-bold">Description</th>
-                <th className="text-right px-3 py-2.5 font-bold text-emerald-400 whitespace-nowrap">
+                <th className="text-left px-3.5 py-3 font-black whitespace-nowrap">Date / Time</th>
+                <th className="text-left px-3.5 py-3 font-black">Description</th>
+                <th className="text-right px-3.5 py-3 font-black text-emerald-700 whitespace-nowrap">
                   Paid (+ In)
                 </th>
-                <th className="text-right px-3 py-2.5 font-bold text-rose-400 whitespace-nowrap">
+                <th className="text-right px-3.5 py-3 font-black text-rose-700 whitespace-nowrap">
                   Received (− Out)
                 </th>
-                <th className="text-right px-3 py-2.5 font-bold text-amber-300 whitespace-nowrap">
+                <th className="text-right px-3.5 py-3 font-black text-amber-800 whitespace-nowrap">
                   Balance
                 </th>
-                <th className="text-center px-2 py-2.5 font-bold w-20">Actions</th>
+                <th className="text-center px-3 py-3 font-black w-24">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-800/80">
+            <tbody className="divide-y divide-slate-200 bg-white">
               {view.rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-neutral-400">
+                  <td colSpan={6} className="px-4 py-10 text-center text-slate-500 font-semibold">
                     No {label} transactions found for the current filter. Use the form above to record an entry.
                   </td>
                 </tr>
@@ -976,34 +1045,34 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                 view.rows.map((entry) => (
                   <tr
                     key={entry.id}
-                    className="hover:bg-neutral-800/40 transition-colors"
+                    className="hover:bg-amber-50/40 transition-colors"
                   >
-                    <td className="px-3 py-2.5 font-mono text-neutral-300 whitespace-nowrap align-top">
-                      <div>{entry.formattedDate}</div>
+                    <td className="px-3.5 py-3 font-mono text-slate-700 whitespace-nowrap align-top">
+                      <div className="font-semibold text-slate-900">{entry.formattedDate}</div>
                       {entry.createdAt && (
-                        <div className="text-[10px] text-neutral-400">
+                        <div className="text-xs text-slate-500">
                           {formatLocalTimeFromIso(entry.createdAt)}
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 align-top">
-                      <div className="font-bold text-neutral-100">{entry.details}</div>
-                      <div className="text-[11px] text-neutral-400 mt-0.5">
+                    <td className="px-3.5 py-3 align-top">
+                      <div className="font-bold text-slate-900">{entry.details}</div>
+                      <div className="text-xs text-slate-500 mt-0.5 font-medium">
                         {getSourceBadgeText(entry.source)}
                         {entry.createdBy ? ` · Staff: ${entry.createdBy}` : ''}
                         {entry.notes ? ` · ${entry.notes}` : ''}
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono font-bold tabular-nums text-emerald-400 whitespace-nowrap align-top">
+                    <td className="px-3.5 py-3 text-right font-mono font-bold tabular-nums text-emerald-700 whitespace-nowrap align-top">
                       {entry.balanceDelta > 0 ? `+ ${fmtRs(entry.balanceDelta)}` : '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono font-bold tabular-nums text-rose-400 whitespace-nowrap align-top">
+                    <td className="px-3.5 py-3 text-right font-mono font-bold tabular-nums text-rose-700 whitespace-nowrap align-top">
                       {entry.balanceDelta < 0 ? `− ${fmtRs(Math.abs(entry.balanceDelta))}` : '—'}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono font-black tabular-nums text-amber-200 whitespace-nowrap align-top">
+                    <td className="px-3.5 py-3 text-right font-mono font-black tabular-nums text-slate-900 whitespace-nowrap align-top">
                       Rs. {fmtRs(entry.runningBalance)}
                     </td>
-                    <td className="px-2 py-2.5 text-center align-top">
+                    <td className="px-3 py-3 text-center align-top">
                       {entry.source === 'manual' && entry.rawManual ? (
                         <div className="inline-flex items-center gap-1">
                           <button
@@ -1029,18 +1098,18 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                               })
                             }
                             title="Edit transaction"
-                            className="p-1.5 rounded hover:bg-neutral-700 text-amber-300 cursor-pointer"
+                            className="p-1.5 rounded-lg hover:bg-amber-100 text-amber-700 cursor-pointer"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Edit3 className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             data-testid={`delete-tx-${entry.rawManual.id}`}
                             onClick={() => handleDeleteManualTx(entry)}
                             title="Delete transaction"
-                            className="p-1.5 rounded hover:bg-rose-950/60 text-rose-400 cursor-pointer"
+                            className="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       ) : (entry.source === 'transfer_in' || entry.source === 'transfer_out') &&
@@ -1060,9 +1129,9 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                               })
                             }
                             title="Edit transfer"
-                            className="p-1.5 rounded hover:bg-neutral-700 text-amber-300 cursor-pointer"
+                            className="p-1.5 rounded-lg hover:bg-amber-100 text-amber-700 cursor-pointer"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Edit3 className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
@@ -1070,13 +1139,13 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                               handleDeleteTransfer(entry.dateIso, entry.rawTransfer!.id)
                             }
                             title="Delete transfer"
-                            className="p-1.5 rounded hover:bg-rose-950/60 text-rose-400 cursor-pointer"
+                            className="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       ) : (
-                        <span className="text-[10px] text-neutral-500">Auto</span>
+                        <span className="text-xs font-semibold text-slate-400">Auto</span>
                       )}
                     </td>
                   </tr>
@@ -1092,24 +1161,25 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
   return (
     <div
       data-testid="bank-wallet-ledger-page"
-      className="flex-1 w-full min-h-full bg-[#090b0f] text-neutral-100 font-sans flex flex-col"
+      className="flex-1 w-full min-h-full bg-[#f8fafc] text-slate-900 font-sans flex flex-col"
     >
       <FullScreenPageHeader
+        variant="whiteGold"
         title="Bank & Wallet Ledger"
         urduTitle="بینک اور والٹ کھاتہ"
         subtitle={`Separate ${bankName} & ${walletName} Ledgers · Synced with Daily Hisab`}
-        icon={<Landmark className="w-5 h-5 text-amber-300" />}
+        icon={<Landmark className="w-5 h-5 text-slate-950" />}
         storeName={storeTitle}
         onBackToHome={onBackToHome}
         actions={
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             {onNavigateToDailyHisab && (
               <button
                 type="button"
                 onClick={onNavigateToDailyHisab}
-                className="px-2.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="px-3 py-2 bg-slate-100 hover:bg-amber-50 text-slate-800 border border-slate-300 hover:border-amber-400 font-bold rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-amber-400" />
+                <FileSpreadsheet className="w-4 h-4 text-amber-600" />
                 <span className="hidden sm:inline">Daily Hisab</span>
               </button>
             )}
@@ -1117,9 +1187,9 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToDetailsDailyHisab}
-                className="px-2.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="px-3 py-2 bg-slate-100 hover:bg-amber-50 text-slate-800 border border-slate-300 hover:border-amber-400 font-bold rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                <BookOpen className="w-4 h-4 text-amber-600" />
                 <span className="hidden sm:inline">Details Daily Hisab</span>
               </button>
             )}
@@ -1127,26 +1197,26 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
               type="button"
               data-testid="open-transfer-modal-btn"
               onClick={() => setIsTransferModalOpen(true)}
-              className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black rounded-xl text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
             >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <ArrowLeftRight className="w-4 h-4" />
               <span>Transfer Funds</span>
             </button>
           </div>
         }
       />
 
-      <div className="flex-1 min-h-0 p-3 sm:p-4 lg:p-5 space-y-4 overflow-y-auto">
+      <div className="flex-1 min-h-0 p-3 sm:p-5 lg:p-6 space-y-5 overflow-y-auto">
         {toast && (
-          <div className="px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-between gap-2">
+          <div className="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-sm font-bold flex items-center justify-between gap-2 shadow-xs">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-amber-600 shrink-0" />
               <span>{toast}</span>
             </div>
             <button
               type="button"
               onClick={() => setToast(null)}
-              className="text-amber-300 hover:text-white cursor-pointer"
+              className="text-amber-700 hover:text-slate-900 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1154,16 +1224,16 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
         )}
 
         {/* Top Control Toolbar: Account View Filter + Date Range + Global Search */}
-        <div className="bg-[#11141b] border border-neutral-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-white border border-amber-300/75 rounded-2xl p-3.5 lg:p-4 flex flex-wrap items-center justify-between gap-3 text-xs lg:text-sm shadow-xs">
           {/* Segmented View Tabs */}
-          <div className="flex items-center gap-1 p-1 bg-neutral-950 border border-neutral-800 rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-xl">
             <button
               type="button"
               onClick={() => setFocusView('both')}
-              className={`px-3 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap transition-colors ${
+              className={`px-3.5 py-2 rounded-lg font-black cursor-pointer whitespace-nowrap transition-colors ${
                 focusView === 'both'
-                  ? 'bg-amber-500 text-neutral-950'
-                  : 'text-neutral-400 hover:text-white'
+                  ? 'bg-amber-500 text-slate-950 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Both Separate
@@ -1171,10 +1241,10 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
             <button
               type="button"
               onClick={() => setFocusView('bank')}
-              className={`px-3 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap transition-colors ${
+              className={`px-3.5 py-2 rounded-lg font-black cursor-pointer whitespace-nowrap transition-colors ${
                 focusView === 'bank'
-                  ? 'bg-amber-500 text-neutral-950'
-                  : 'text-neutral-400 hover:text-white'
+                  ? 'bg-amber-500 text-slate-950 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               {bankName}
@@ -1182,10 +1252,10 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
             <button
               type="button"
               onClick={() => setFocusView('wallet')}
-              className={`px-3 py-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap transition-colors ${
+              className={`px-3.5 py-2 rounded-lg font-black cursor-pointer whitespace-nowrap transition-colors ${
                 focusView === 'wallet'
-                  ? 'bg-amber-500 text-neutral-950'
-                  : 'text-neutral-400 hover:text-white'
+                  ? 'bg-amber-500 text-slate-950 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               {walletName}
@@ -1193,26 +1263,26 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
           </div>
 
           {/* Global Date Range & Transaction Search */}
-          <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
-            <div className="flex items-center gap-1.5 bg-neutral-950 border border-neutral-700 rounded-lg px-2.5 py-1.5">
-              <span className="text-neutral-400 font-semibold">From:</span>
+          <div className="flex flex-wrap items-center gap-2.5 flex-1 justify-end">
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 h-10 lg:h-11">
+              <span className="text-slate-600 font-bold">From:</span>
               <input
                 type="date"
                 aria-label="Filter From Date"
                 value={globalDateFrom}
                 onChange={(e) => setGlobalDateFrom(e.target.value)}
-                className="bg-transparent text-neutral-100 font-mono text-xs focus:outline-none"
+                className="bg-transparent text-slate-900 font-mono text-xs lg:text-sm focus:outline-none"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 bg-neutral-950 border border-neutral-700 rounded-lg px-2.5 py-1.5">
-              <span className="text-neutral-400 font-semibold">To:</span>
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 h-10 lg:h-11">
+              <span className="text-slate-600 font-bold">To:</span>
               <input
                 type="date"
                 aria-label="Filter To Date"
                 value={globalDateTo}
                 onChange={(e) => setGlobalDateTo(e.target.value)}
-                className="bg-transparent text-neutral-100 font-mono text-xs focus:outline-none"
+                className="bg-transparent text-slate-900 font-mono text-xs lg:text-sm focus:outline-none"
               />
             </div>
 
@@ -1224,14 +1294,14 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                   setGlobalDateTo('');
                   setGlobalSearch('');
                 }}
-                className="px-2.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-amber-300 font-bold cursor-pointer whitespace-nowrap"
+                className="h-10 lg:h-11 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-black cursor-pointer whitespace-nowrap"
               >
                 All Dates
               </button>
             )}
 
-            <div className="flex items-center gap-2 bg-neutral-950 border border-neutral-700 rounded-lg px-2.5 py-1.5 min-w-[200px] sm:min-w-[240px]">
-              <Search className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-xl px-3 h-10 lg:h-11 min-w-[200px] sm:min-w-[260px]">
+              <Search className="w-4 h-4 text-amber-600 shrink-0" />
               <input
                 type="text"
                 aria-label="Global Transaction Search"
@@ -1239,16 +1309,16 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 placeholder="Search any transaction or amount..."
-                className="w-full bg-transparent text-neutral-100 placeholder:text-neutral-500 text-xs focus:outline-none"
+                className="w-full bg-transparent text-slate-900 placeholder:text-slate-400 text-xs lg:text-sm focus:outline-none"
               />
             </div>
           </div>
         </div>
 
-        {/* Separate Bank Ledger & Separate Custom Wallet Ledger */}
+        {/* Separate Bank Ledger & Separate Custom Wallet Ledger (Identical Twin Cards) */}
         <div
-          className={`grid gap-5 items-start ${
-            focusView === 'both' ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'
+          className={`grid gap-5 lg:gap-6 items-stretch ${
+            focusView === 'both' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'
           }`}
         >
           {(focusView === 'both' || focusView === 'bank') &&
@@ -1275,65 +1345,72 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
         {/* Dedicated Cash <-> Bank <-> Wallet Transfers Section */}
         <section
           data-testid="bank-wallet-transfers-section"
-          className="bg-[#11141b] border border-amber-500/25 rounded-xl overflow-hidden"
+          className="bg-white border-2 border-amber-300/80 rounded-2xl overflow-hidden shadow-md"
         >
-          <div className="px-4 py-3 bg-[#171a22] border-b border-neutral-800 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <ArrowLeftRight className="w-4 h-4 text-amber-400" />
-              <h3 className="text-sm font-black text-amber-300">
-                Account Transfers (Cash ↔ {bankName} ↔ {walletName})
-              </h3>
-              <span className="text-xs text-neutral-400 hidden md:inline">
-                · Moves funds cleanly without counting as Income or Expense
-              </span>
+          <div className="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-amber-50 via-white to-amber-50/75 border-b border-amber-300/75 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center shrink-0">
+                <ArrowLeftRight className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-base lg:text-lg font-black text-slate-900">
+                  Account Transfers (Cash ↔ {bankName} ↔ {walletName})
+                </h3>
+                <span className="text-xs text-slate-500 hidden md:inline font-medium">
+                  Moves funds cleanly without counting as Income or Expense
+                </span>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => setIsTransferModalOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 text-xs font-black flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs lg:text-sm font-black flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
             >
-              <Plus className="w-3.5 h-3.5" /> New Transfer
+              <Plus className="w-4 h-4" /> New Transfer
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs border-collapse" data-testid="transfers-history-table">
-              <thead className="bg-[#181c26] text-neutral-300 border-b border-neutral-800">
+          <div
+            onWheel={handleHorizontalWheelScroll}
+            className="hisab-scrollbar-visible overflow-x-auto max-h-[420px] overflow-y-auto"
+          >
+            <table className="w-full min-w-[660px] text-sm border-collapse" data-testid="transfers-history-table">
+              <thead className="sticky top-0 z-10 bg-slate-100 text-slate-800 border-b-2 border-amber-300/80">
                 <tr>
-                  <th className="text-left px-3 py-2 font-bold whitespace-nowrap">Date</th>
-                  <th className="text-left px-3 py-2 font-bold">From (−)</th>
-                  <th className="text-left px-3 py-2 font-bold">To (+)</th>
-                  <th className="text-left px-3 py-2 font-bold">Description</th>
-                  <th className="text-right px-3 py-2 font-bold text-amber-300">Amount</th>
-                  <th className="text-center px-2 py-2 font-bold w-20">Actions</th>
+                  <th className="text-left px-4 py-3 font-black whitespace-nowrap">Date</th>
+                  <th className="text-left px-4 py-3 font-black">From (−)</th>
+                  <th className="text-left px-4 py-3 font-black">To (+)</th>
+                  <th className="text-left px-4 py-3 font-black">Description</th>
+                  <th className="text-right px-4 py-3 font-black text-amber-800">Amount</th>
+                  <th className="text-center px-3 py-3 font-black w-24">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-800/80">
+              <tbody className="divide-y divide-slate-200 bg-white">
                 {filteredTransfers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-5 text-center text-neutral-400">
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500 font-semibold">
                       No account transfers recorded yet. Click "New Transfer" to move funds between Cash, {bankName}, and {walletName}.
                     </td>
                   </tr>
                 ) : (
                   filteredTransfers.map((tr) => (
-                    <tr key={tr.id} className="hover:bg-neutral-800/40">
-                      <td className="px-3 py-2 font-mono text-neutral-300 whitespace-nowrap">
+                    <tr key={tr.id} className="hover:bg-amber-50/40 transition-colors">
+                      <td className="px-4 py-3 font-mono text-slate-700 whitespace-nowrap font-semibold">
                         {tr.formattedDate}
                       </td>
-                      <td className="px-3 py-2 font-bold text-rose-400">
+                      <td className="px-4 py-3 font-bold text-rose-700">
                         {tr.fromLabel} (−)
                       </td>
-                      <td className="px-3 py-2 font-bold text-emerald-400">
+                      <td className="px-4 py-3 font-bold text-emerald-700">
                         {tr.toLabel} (+)
                       </td>
-                      <td className="px-3 py-2 text-neutral-300">
+                      <td className="px-4 py-3 text-slate-800 font-medium">
                         {tr.details || 'Account Transfer'}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono font-black tabular-nums text-amber-300">
+                      <td className="px-4 py-3 text-right font-mono font-black tabular-nums text-amber-800">
                         Rs. {fmtRs(tr.amount)}
                       </td>
-                      <td className="px-2 py-2 text-center">
+                      <td className="px-3 py-3 text-center">
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
@@ -1349,17 +1426,17 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                               })
                             }
                             title="Edit transfer"
-                            className="p-1.5 rounded hover:bg-neutral-700 text-amber-300 cursor-pointer"
+                            className="p-1.5 rounded-lg hover:bg-amber-100 text-amber-700 cursor-pointer"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Edit3 className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteTransfer(tr.dateIso, tr.id)}
                             title="Delete transfer"
-                            className="p-1.5 rounded hover:bg-rose-950/60 text-rose-400 cursor-pointer"
+                            className="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600 cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
@@ -1372,23 +1449,23 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
         </section>
       </div>
 
-      {/* MODAL: NEW TRANSFER */}
+      {/* MODAL: NEW TRANSFER (White + Gold) */}
       {isTransferModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleCreateTransfer}
             data-testid="new-transfer-modal"
-            className="w-full max-w-md bg-[#11141b] border-2 border-amber-500 rounded-2xl p-5 space-y-4 text-xs"
+            className="w-full max-w-md bg-white border-2 border-amber-400 rounded-2xl p-6 space-y-4 text-sm text-slate-900 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2.5">
-              <h3 className="text-sm font-black text-amber-300 flex items-center gap-2">
-                <ArrowLeftRight className="w-4 h-4" />
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                <ArrowLeftRight className="w-5 h-5 text-amber-600" />
                 <span>Transfer Funds (Cash / {bankName} / {walletName})</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setIsTransferModalOpen(false)}
-                className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1396,25 +1473,25 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
 
             <div className="space-y-3">
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">Date</label>
+                <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">Date</label>
                 <input
                   type="date"
                   aria-label="Transfer Date"
                   value={transferDate}
                   onChange={(e) => setTransferDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-mono"
+                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-mono"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">From Account (−)</label>
+                  <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">From Account (−)</label>
                   <select
                     aria-label="Transfer From Account"
                     data-testid="transfer-from-select"
                     value={transferFrom}
                     onChange={(e) => setTransferFrom(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-bold"
+                    className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-bold"
                   >
                     {transferAccountOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -1425,13 +1502,13 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">To Account (+)</label>
+                  <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">To Account (+)</label>
                   <select
                     aria-label="Transfer To Account"
                     data-testid="transfer-to-select"
                     value={transferTo}
                     onChange={(e) => setTransferTo(e.target.value)}
-                    className="w-full px-2.5 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-bold"
+                    className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-bold"
                   >
                     {transferAccountOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -1443,17 +1520,17 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
               </div>
 
               {transferFrom === transferTo ? (
-                <p className="text-[11px] font-bold text-rose-400">
+                <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
                   Please choose two different accounts.
                 </p>
               ) : (
-                <p className="text-[11px] font-semibold text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+                <p className="text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                   {resolveOptionLabel(transferFrom)} (−) → {resolveOptionLabel(transferTo)} (+) · Transfer only, not counted as income or expense.
                 </p>
               )}
 
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">Amount (Rs.)</label>
+                <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">Amount (Rs.)</label>
                 <input
                   type="number"
                   min="0"
@@ -1464,12 +1541,12 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                   value={transferAmount}
                   onChange={(e) => setTransferAmount(e.target.value)}
                   placeholder="0"
-                  className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-mono font-bold text-right tabular-nums"
+                  className="w-full h-11 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 font-mono font-black text-right tabular-nums text-base"
                 />
               </div>
 
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">Description / Note (Optional)</label>
+                <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">Description / Note (Optional)</label>
                 <input
                   type="text"
                   aria-label="Transfer Description"
@@ -1477,16 +1554,16 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                   value={transferDetails}
                   onChange={(e) => setTransferDetails(e.target.value)}
                   placeholder="e.g. Evening cash deposit / wallet settlement"
-                  className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100"
+                  className="w-full h-11 px-3 rounded-xl bg-white border border-slate-300 text-slate-900"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setIsTransferModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-neutral-700 text-neutral-300 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
               >
                 Cancel
               </button>
@@ -1494,7 +1571,7 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                 type="submit"
                 data-testid="transfer-submit-btn"
                 disabled={transferFrom === transferTo || !(Number(transferAmount) > 0)}
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-neutral-950 font-black cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-black cursor-pointer shadow-xs"
               >
                 Confirm Transfer
               </button>
@@ -1503,22 +1580,22 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
         </div>
       )}
 
-      {/* MODAL: EDIT MANUAL TRANSACTION */}
+      {/* MODAL: EDIT MANUAL TRANSACTION (White + Gold) */}
       {editingTx && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveEditedTx}
             data-testid="edit-tx-modal"
-            className="w-full max-w-md bg-[#11141b] border-2 border-amber-500 rounded-2xl p-5 space-y-4 text-xs"
+            className="w-full max-w-md bg-white border-2 border-amber-400 rounded-2xl p-6 space-y-4 text-sm text-slate-900 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2.5">
-              <h3 className="text-sm font-black text-amber-300">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-black text-slate-900">
                 Edit {editingTx.accountLabel} Transaction
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingTx(null)}
-                className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1526,30 +1603,30 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
 
             <div className="space-y-3">
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">Date</label>
+                <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">Date</label>
                 <input
                   type="date"
                   aria-label="Edit Transaction Date"
                   value={editingTx.dateIso}
                   onChange={(e) => setEditingTx({ ...editingTx, dateIso: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-mono"
+                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-mono"
                 />
               </div>
 
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">Description</label>
+                <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">Description</label>
                 <input
                   type="text"
                   aria-label="Edit Transaction Description"
                   value={editingTx.description}
                   onChange={(e) => setEditingTx({ ...editingTx, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100"
+                  className="w-full h-11 px-3 rounded-xl bg-white border border-slate-300 text-slate-900"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Type</label>
+                  <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">Type</label>
                   <select
                     aria-label="Edit Transaction Type"
                     value={editingTx.direction}
@@ -1559,7 +1636,7 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                         direction: e.target.value === 'paid' ? 'paid' : 'received',
                       })
                     }
-                    className="w-full px-2.5 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-bold"
+                    className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-bold"
                   >
                     <option value="paid">Paid (+ Deposit to Account)</option>
                     <option value="received">Received (− Withdraw to Cash)</option>
@@ -1567,7 +1644,7 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">Amount (Rs.)</label>
+                  <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">Amount (Rs.)</label>
                   <input
                     type="number"
                     min="0"
@@ -1576,23 +1653,23 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                     aria-label="Edit Transaction Amount"
                     value={editingTx.amount}
                     onChange={(e) => setEditingTx({ ...editingTx, amount: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-mono font-bold text-right tabular-nums"
+                    className="w-full h-11 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 font-mono font-black text-right tabular-nums"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setEditingTx(null)}
-                className="px-4 py-2 rounded-xl border border-neutral-700 text-neutral-300 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer shadow-xs"
               >
                 Save Changes
               </button>
@@ -1601,20 +1678,20 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
         </div>
       )}
 
-      {/* MODAL: EDIT TRANSFER */}
+      {/* MODAL: EDIT TRANSFER (White + Gold) */}
       {editingTransfer && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveEditedTransfer}
             data-testid="edit-transfer-modal"
-            className="w-full max-w-md bg-[#11141b] border-2 border-amber-500 rounded-2xl p-5 space-y-4 text-xs"
+            className="w-full max-w-md bg-white border-2 border-amber-400 rounded-2xl p-6 space-y-4 text-sm text-slate-900 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2.5">
-              <h3 className="text-sm font-black text-amber-300">Edit Transfer</h3>
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-base font-black text-slate-900">Edit Transfer</h3>
               <button
                 type="button"
                 onClick={() => setEditingTransfer(null)}
-                className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1622,26 +1699,26 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
 
             <div className="space-y-3">
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">Date</label>
+                <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">Date</label>
                 <input
                   type="date"
                   value={editingTransfer.dateIso}
                   onChange={(e) =>
                     setEditingTransfer({ ...editingTransfer, dateIso: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-mono"
+                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-mono"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">From (−)</label>
+                  <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">From (−)</label>
                   <select
                     value={editingTransfer.fromAccountId}
                     onChange={(e) =>
                       setEditingTransfer({ ...editingTransfer, fromAccountId: e.target.value })
                     }
-                    className="w-full px-2.5 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-bold"
+                    className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-bold"
                   >
                     {transferAccountOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -1652,13 +1729,13 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-bold text-neutral-300 block mb-1">To (+)</label>
+                  <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">To (+)</label>
                   <select
                     value={editingTransfer.toAccountId}
                     onChange={(e) =>
                       setEditingTransfer({ ...editingTransfer, toAccountId: e.target.value })
                     }
-                    className="w-full px-2.5 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-bold"
+                    className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 font-bold"
                   >
                     {transferAccountOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -1670,7 +1747,7 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
               </div>
 
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">Amount (Rs.)</label>
+                <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">Amount (Rs.)</label>
                 <input
                   type="number"
                   min="0"
@@ -1680,28 +1757,28 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                   onChange={(e) =>
                     setEditingTransfer({ ...editingTransfer, amount: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100 font-mono font-bold text-right tabular-nums"
+                  className="w-full h-11 px-3 rounded-xl bg-white border border-slate-300 text-slate-900 font-mono font-black text-right tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="font-bold text-neutral-300 block mb-1">Description</label>
+                <label className="font-bold text-slate-700 block mb-1 text-xs uppercase tracking-wide">Description</label>
                 <input
                   type="text"
                   value={editingTransfer.details}
                   onChange={(e) =>
                     setEditingTransfer({ ...editingTransfer, details: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-700 text-neutral-100"
+                  className="w-full h-11 px-3 rounded-xl bg-white border border-slate-300 text-slate-900"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-neutral-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => setEditingTransfer(null)}
-                className="px-4 py-2 rounded-xl border border-neutral-700 text-neutral-300 font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
               >
                 Cancel
               </button>
@@ -1711,7 +1788,7 @@ export const BankWalletLedgerPage: React.FC<BankWalletLedgerPageProps> = ({
                   editingTransfer.fromAccountId === editingTransfer.toAccountId ||
                   !(Number(editingTransfer.amount) > 0)
                 }
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-neutral-950 font-black cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-black cursor-pointer shadow-xs"
               >
                 Save Transfer
               </button>

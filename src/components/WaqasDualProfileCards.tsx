@@ -13,6 +13,7 @@ import {
   LOCKED_SOFTWARE_OWNER,
   DEFAULT_MART_OWNER,
 } from '../types/pos';
+import { getCachedSoftwareOwnerProfile } from '../utils/printerService';
 
 export interface WaqasDualProfileCardsProps {
   className?: string;
@@ -25,8 +26,17 @@ export const WaqasDualProfileCards: React.FC<WaqasDualProfileCardsProps> = ({
   variant = 'sale-area',
   customMartOwner,
 }) => {
-  // Software Owner is PERMANENTLY LOCKED & READ-ONLY
-  const softwareOwner: SoftwareOwnerProfile = LOCKED_SOFTWARE_OWNER;
+  // Software Owner is PERMANENTLY LOCKED & READ-ONLY (synced from Super Admin authoritative profile)
+  const [cachedSoftware, setCachedSoftware] = useState(() => getCachedSoftwareOwnerProfile());
+  const softwareOwner: SoftwareOwnerProfile = {
+    ...LOCKED_SOFTWARE_OWNER,
+    softwareName: cachedSoftware.softwareName || LOCKED_SOFTWARE_OWNER.softwareName,
+    ownerName: cachedSoftware.ownerName || LOCKED_SOFTWARE_OWNER.ownerName,
+    whatsappNumber: cachedSoftware.whatsappNumber || LOCKED_SOFTWARE_OWNER.whatsappNumber,
+    mobileNumber: cachedSoftware.mobileNumber || LOCKED_SOFTWARE_OWNER.mobileNumber,
+    tagline: cachedSoftware.martSubtitleDefault || LOCKED_SOFTWARE_OWNER.tagline,
+    badge: cachedSoftware.highlightBadge || LOCKED_SOFTWARE_OWNER.badge,
+  };
 
   // Mart Owner is editable through Settings and stored in localStorage
   const [martOwner, setMartOwner] = useState<MartOwnerProfile>(() => {
@@ -66,13 +76,18 @@ export const WaqasDualProfileCards: React.FC<WaqasDualProfileCardsProps> = ({
         }
       } catch {}
     };
+    const handleSoftwareSync = () => {
+      setCachedSoftware(getCachedSoftwareOwnerProfile());
+    };
     window.addEventListener('storage', handleSync);
     window.addEventListener('waqas_mart_owner_updated', handleSync);
     window.addEventListener('waqas_owner_profile_updated', handleSync);
+    window.addEventListener('waqas_software_owner_updated', handleSoftwareSync);
     return () => {
       window.removeEventListener('storage', handleSync);
       window.removeEventListener('waqas_mart_owner_updated', handleSync);
       window.removeEventListener('waqas_owner_profile_updated', handleSync);
+      window.removeEventListener('waqas_software_owner_updated', handleSoftwareSync);
     };
   }, []);
 

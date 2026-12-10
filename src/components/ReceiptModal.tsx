@@ -8,12 +8,11 @@ import {
   AlertCircle,
   Settings,
   ArrowRight,
-  User,
-  ShoppingBag,
-  Eye,
   Play,
 } from 'lucide-react';
 import {
+  Customer,
+  CustomerLedgerEntry,
   SaleTransaction,
   StoreBranding,
   ReceiptSettings,
@@ -26,6 +25,8 @@ import {
   buildSaleReceiptHtml,
   computeReceiptPaymentSummary,
   formatPaymentMethodLabel,
+  getCachedSoftwareOwnerProfile,
+  getSanitizedReceiptSettings,
   loadPrinterSettings,
   printSaleReceipt,
   runTestPrint,
@@ -41,6 +42,8 @@ interface ReceiptModalProps {
   receiptSettings?: ReceiptSettings;
   onSaveReceiptSettings?: (settings: ReceiptSettings) => void;
   onOpenPrinterSettings?: () => void;
+  customers?: Customer[];
+  customerLedgerEntries?: CustomerLedgerEntry[];
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({
@@ -52,18 +55,21 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   receiptSettings = DEFAULT_RECEIPT_SETTINGS,
   onSaveReceiptSettings,
   onOpenPrinterSettings,
+  customers,
+  customerLedgerEntries,
 }) => {
   const [isDesignerOpen, setIsDesignerOpen] = useState(false);
   const [activePaperSize, setActivePaperSize] = useState<ReceiptPaperSize>(
     () => loadPrinterSettings().defaultReceiptSize || receiptSettings.paperSize || '80mm'
   );
-  const [isPrintPreviewMode, setIsPrintPreviewMode] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [isTestingPrint, setIsTestingPrint] = useState(false);
   const [printFeedback, setPrintFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
-  const [hideBrokenOwnerImg, setHideBrokenOwnerImg] = useState(false);
+  const [iframeHeight, setIframeHeight] = useState<number>(620);
+  const [softwareVersion, setSoftwareVersion] = useState<number>(0);
   const printLockRef = useRef(false);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -71,26 +77,40 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       setActivePaperSize(printerDefaults.defaultReceiptSize || receiptSettings.paperSize || '80mm');
       setPrintFeedback(null);
       setShareFeedback(null);
-      setHideBrokenOwnerImg(false);
     }
   }, [isOpen, transaction?.invoiceNumber, receiptSettings.paperSize]);
 
+  useEffect(() => {
+    const onSoftwareUpdated = () => setSoftwareVersion((v) => v + 1);
+    window.addEventListener('waqas_software_owner_updated', onSoftwareUpdated);
+    return () => window.removeEventListener('waqas_software_owner_updated', onSoftwareUpdated);
+  }, []);
+
   if (!isOpen || !transaction) return null;
 
+  const cleanSettings = getSanitizedReceiptSettings(receiptSettings);
   const currentSettings: ReceiptSettings = {
-    ...receiptSettings,
-    storeName: receiptSettings.storeName || storeBranding?.storeName || 'WAQAS MART',
+    ...cleanSettings,
+    storeName: cleanSettings.storeName || storeBranding?.storeName || 'WAQAS MART',
     paperSize: activePaperSize,
+  };
+
+  const udhaarContext = {
+    customers,
+    customerLedgerEntries,
   };
 
   const paymentSummary = computeReceiptPaymentSummary(transaction);
   const paymentMethodLabel = formatPaymentMethodLabel(transaction);
   const customerDisplay = transaction.customerName?.trim() || 'Walk-in Customer';
+  // Read softwareVersion so preview refreshes immediately on Super Admin updates
+  void softwareVersion;
   const thermalPreviewHtml = buildSaleReceiptHtml(
     transaction,
     storeBranding,
     currentSettings,
-    activePaperSize
+    activePaperSize,
+    udhaarContext
   );
 
   const handlePaperSizeSwitch = (size: ReceiptPaperSize) => {
@@ -98,7 +118,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     const printerDefaults = loadPrinterSettings();
     savePrinterSettings({ ...printerDefaults, defaultReceiptSize: size });
     if (onSaveReceiptSettings && receiptSettings.paperSize !== size) {
-      onSaveReceiptSettings({ ...receiptSettings, paperSize: size });
+      onSaveReceiptSettings({ ...cleanSettings, paperSize: size });
     }
   };
 
@@ -113,7 +133,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         storeBranding,
         currentSettings,
         activePaperSize,
-        { allowDuplicate }
+        { allowDuplicate, ...udhaarContext }
       );
       setPrintFeedback({
         type: result.ok ? 'success' : 'error',
@@ -146,24 +166,37 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     }
   };
 
+  const syncIframeHeight = () => {
+    try {
+      const doc = iframeRef.current?.contentDocument;
+      if (doc?.documentElement) {
+        const h = Math.max(420, Math.min(2400, doc.documentElement.scrollHeight + 16));
+        setIframeHeight(h);
+      }
+    } catch {}
+  };
+
   const martTitle = currentSettings.storeName || 'WAQAS MART';
 
   const handleWhatsAppShare = async () => {
+    const soft = getCachedSoftwareOwnerProfile();
     const textLines = [
-      `🛒 *${martTitle} - ${currentSettings.storeUrduName || 'وقاص مارٹ'}*`,
-      `📄 Invoice #: ${transaction.invoiceNumber}`,
-      `📅 Date: ${transaction.dateTime}`,
-      `👤 Cashier: ${transaction.cashierName}`,
-      `🤝 Customer: ${customerDisplay}`,
+      `*${soft.softwareName}*`,
+      `Software Owner: ${soft.ownerName} | WA: ${soft.whatsappNumber}`,
+      `*${martTitle}*${currentSettings.storeUrduName ? ` - ${currentSettings.storeUrduName}` : ''}`,
+      `Invoice #: ${transaction.invoiceNumber}`,
+      `Date: ${transaction.dateTime}`,
+      `Cashier: ${transaction.cashierName}`,
+      `Customer: ${customerDisplay}${transaction.customerPhone ? ` (${transaction.customerPhone})` : ''}`,
       `--------------------------------`,
       ...transaction.items.map(
         (item) => `${item.quantity}x ${item.product.name} @ ${formatRs(item.unitPrice)} = ${formatRs(item.lineTotal)}`
       ),
       `--------------------------------`,
       `Subtotal: ${formatRs(paymentSummary.subtotal)}`,
-      `Discount (رعایت): ${paymentSummary.discount > 0 ? `-${formatRs(paymentSummary.discount)}` : formatRs(0)}`,
+      `Discount: ${paymentSummary.discount > 0 ? `-${formatRs(paymentSummary.discount)}` : formatRs(0)}`,
       paymentSummary.taxAmount > 0 ? `Tax: ${formatRs(paymentSummary.taxAmount)}` : null,
-      `*Grand Total (کل رقم): ${formatRs(paymentSummary.grandTotal)}*`,
+      `*Grand Total: ${formatRs(paymentSummary.grandTotal)}*`,
       `Payment Method: ${paymentMethodLabel}`,
       `Paid Amount: ${formatRs(paymentSummary.paidAmount)}`,
       `Remaining Balance: ${formatRs(paymentSummary.remainingBalance)}`,
@@ -171,9 +204,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         ? `Change Returned: ${formatRs(paymentSummary.changeReturned)}`
         : null,
       `--------------------------------`,
-      `${currentSettings.thankYouMessage || 'Thank you for shopping with us!'}`,
-      `${currentSettings.thankYouUrduMessage || 'آپ کی آمد کا بہت شکریہ'}`,
-      currentSettings.phone ? `Ph: ${currentSettings.phone}` : null,
+      soft.footerThankYouUrdu,
+      soft.footerSloganUrdu,
+      currentSettings.phone ? `Mart Ph: ${currentSettings.phone}` : null,
     ]
       .filter(Boolean)
       .join('\n');
@@ -194,48 +227,23 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     setTimeout(() => setShareFeedback(null), 2500);
   };
 
-  // Helper for Owner Photo classes
-  const getPhotoSizeClass = (size: string) => {
-    switch (size) {
-      case 'small':
-        return 'w-14 h-14';
-      case 'medium':
-        return 'w-20 h-20';
-      case 'large':
-        return 'w-28 h-28';
-      case 'xlarge':
-        return 'w-36 h-36';
-      default:
-        return 'w-24 h-24';
-    }
-  };
-
-  const getPhotoShapeClass = (shape: string) => {
-    switch (shape) {
-      case 'circle':
-        return 'rounded-full';
-      case 'rounded':
-        return 'rounded-2xl';
-      case 'square':
-        return 'rounded-md';
-      default:
-        return 'rounded-full';
-    }
-  };
-
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 backdrop-blur-xs overflow-y-auto">
-        <div className="w-full max-w-lg rounded-3xl bg-white shadow-2xl overflow-hidden border border-slate-200 my-auto flex flex-col max-h-[95vh]">
-          {/* Modal Top Bar */}
-          <div className="flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-[#064e3b] via-[#00a859] to-[#047857] text-white shrink-0">
+        <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl overflow-hidden border-2 border-amber-500/80 my-auto flex flex-col max-h-[95vh]">
+          {/* Modal Top Bar (White + Bold Black + Gold) */}
+          <div className="flex items-center justify-between px-5 py-3.5 bg-white border-b-2 border-amber-500 text-slate-950 shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center text-white">
-                <Check className="w-4 h-4 stroke-[2.5]" />
+              <div className="w-8 h-8 rounded-xl bg-amber-100 border border-amber-500 flex items-center justify-center text-slate-950">
+                <Check className="w-4 h-4 stroke-[2.75]" />
               </div>
               <div>
-                <span className="font-black text-sm tracking-tight block">Sale Completed / بل مکمل ہو گیا</span>
-                <span className="text-[10px] text-emerald-100 font-mono block">#{transaction.invoiceNumber}</span>
+                <span className="font-black text-sm tracking-tight block text-slate-950">
+                  Sale Completed / بل مکمل ہو گیا
+                </span>
+                <span className="text-[11px] text-amber-800 font-mono font-bold block">
+                  #{transaction.invoiceNumber}
+                </span>
               </div>
             </div>
 
@@ -244,495 +252,83 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsDesignerOpen(true)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition-all cursor-pointer"
-                  title="Customize Receipt Design & Owner Photo"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-400 text-slate-950 text-xs font-bold transition-all cursor-pointer"
+                  title="Customize Mart Receipt Settings"
                 >
-                  <Sliders className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">ڈیزائن بدلیں</span>
+                  <Sliders className="w-3.5 h-3.5 text-amber-700" />
+                  <span className="hidden sm:inline">بل سیٹنگز</span>
                 </button>
               )}
 
               <button
                 onClick={onClose}
-                className="p-1.5 text-white/80 hover:text-white rounded-xl hover:bg-white/15 transition-colors cursor-pointer"
+                className="p-1.5 text-slate-700 hover:text-slate-950 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Quick Paper Size Selector & Printer Settings Shortcut inside Modal */}
-          <div className="px-4 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-slate-600 flex items-center gap-1.5">
-              <Printer className="w-3.5 h-3.5 text-emerald-700" />
-              <span>پرنٹر سائز:</span>
+          {/* Paper Size Selector & Printer Settings */}
+          <div className="px-4 py-2 bg-amber-50/60 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-black text-slate-900 flex items-center gap-1.5">
+              <Printer className="w-3.5 h-3.5 text-amber-700" />
+              <span>پرنٹر سائز ({activePaperSize.toUpperCase()}):</span>
             </span>
 
             <div className="flex items-center gap-1.5">
-              <div className="flex items-center gap-1 bg-white p-0.5 rounded-xl border border-slate-200">
+              <div className="flex items-center gap-1 bg-white p-0.5 rounded-xl border border-amber-300">
                 {(['80mm', '58mm', 'a4'] as ReceiptPaperSize[]).map((size) => (
                   <button
                     key={size}
                     type="button"
                     onClick={() => handlePaperSizeSwitch(size)}
-                    className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg font-black text-[11px] transition-all cursor-pointer ${
                       activePaperSize === size
-                        ? 'bg-emerald-700 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-slate-950 text-amber-300 shadow-xs'
+                        : 'text-slate-700 hover:text-slate-950'
                     }`}
                   >
                     {size.toUpperCase()}
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() => setIsPrintPreviewMode((p) => !p)}
-                data-testid="receipt-print-preview-toggle"
-                className={`px-2.5 py-1 rounded-xl border font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors ${
-                  isPrintPreviewMode
-                    ? 'bg-blue-700 border-blue-700 text-white'
-                    : 'bg-white border-slate-300 hover:bg-slate-50 text-slate-700'
-                }`}
-                title="Exact Thermal Print Preview"
-              >
-                <Eye className="w-3 h-3" />
-                <span>{isPrintPreviewMode ? 'Standard View' : 'Print Preview'}</span>
-              </button>
               {onOpenPrinterSettings && (
                 <button
                   type="button"
                   onClick={onOpenPrinterSettings}
-                  className="px-2.5 py-1 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-900 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
                   title="Printer Settings"
                 >
-                  <Settings className="w-3 h-3 text-emerald-700" />
+                  <Settings className="w-3 h-3 text-amber-700" />
                   <span>Printers</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Printable Thermal Receipt Container */}
-          <div className="p-3 sm:p-5 bg-slate-200/70 overflow-y-auto flex-1 flex justify-center items-start">
-            {isPrintPreviewMode ? (
-              <div className="w-full flex flex-col items-center gap-2">
-                <div className="text-[11px] font-bold text-slate-700 bg-white px-3 py-1 rounded-lg border border-slate-300 shadow-2xs">
-                  Thermal Print Preview — {activePaperSize.toUpperCase()} Roll Output
-                </div>
-                <iframe
-                  title="Thermal Receipt Print Preview"
-                  data-testid="receipt-thermal-preview-iframe"
-                  srcDoc={thermalPreviewHtml}
-                  className={`bg-white border-2 border-slate-400 rounded-lg shadow-xl h-[440px] ${
-                    activePaperSize === '58mm'
-                      ? 'w-[240px]'
-                      : activePaperSize === '80mm'
-                      ? 'w-[320px]'
-                      : 'w-full'
-                  }`}
-                />
-              </div>
-            ) : (
+          {/* Unified Print Preview Area (Exact 1:1 with Paper Output) */}
+          <div className="p-3 sm:p-5 bg-slate-100 overflow-y-auto flex-1 flex justify-center items-start">
             <div
               id="printable-receipt"
-              className={`bg-white shadow-lg border border-slate-300 text-slate-900 mx-auto transition-all ${
-                activePaperSize === '58mm'
-                  ? 'w-[260px] p-3 text-[10px]'
-                  : activePaperSize === 'a4'
-                  ? 'w-full max-w-[440px] p-6 text-xs'
-                  : 'w-[320px] p-4 text-[11px]'
-              } ${
-                currentSettings.fontFamily === 'mono'
-                  ? 'font-mono'
-                  : currentSettings.fontFamily === 'serif'
-                  ? 'font-serif'
-                  : 'font-sans'
-              }`}
-              style={{
-                borderRadius: '16px',
-              }}
+              className="w-full flex flex-col items-center gap-2"
             >
-              {/* ======================================================= */}
-              {/* 1. LARGE OWNER PICTURE AT VERY TOP (ABOVE BUSINESS NAME)*/}
-              {/* ======================================================= */}
-              {currentSettings.showOwnerPhoto &&
-                currentSettings.ownerPhotoPosition === 'top_above_name' && (
-                  <div className="flex flex-col items-center justify-center pt-2 pb-3">
-                    <div
-                      className={`overflow-hidden border-3 shadow-md bg-slate-50 flex items-center justify-center ${getPhotoSizeClass(
-                        currentSettings.ownerPhotoSize
-                      )} ${getPhotoShapeClass(currentSettings.ownerPhotoShape)}`}
-                      style={{ borderColor: currentSettings.accentColor || '#d97706' }}
-                    >
-                      {currentSettings.ownerPhotoUrl && !hideBrokenOwnerImg ? (
-                        <img
-                          src={currentSettings.ownerPhotoUrl}
-                          alt={currentSettings.ownerName || 'Store Owner'}
-                          onError={() => setHideBrokenOwnerImg(true)}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <User className="w-8 h-8 text-slate-400" />
-                      )}
-                    </div>
-                    {currentSettings.ownerName && (
-                      <span
-                        className="text-[10px] font-black tracking-wide mt-1 uppercase"
-                        style={{ color: currentSettings.primaryColor || '#00a859' }}
-                      >
-                        {currentSettings.ownerName}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-              {/* ======================================================= */}
-              {/* 2. STORE BRANDING, LOGO & CONTACT DETAILS               */}
-              {/* ======================================================= */}
-              <div
-                className="pb-3 text-center"
-                style={{
-                  borderBottom: `2px ${currentSettings.borderStyle || 'dashed'} ${
-                    currentSettings.primaryColor || '#00a859'
-                  }40`,
-                }}
-              >
-                {/* Logo if enabled */}
-                {currentSettings.showLogo && (
-                  <div className="w-9 h-9 mx-auto mb-1.5 rounded-xl flex items-center justify-center overflow-hidden">
-                    {currentSettings.logoUrl ? (
-                      <img src={currentSettings.logoUrl} alt="Logo" className="w-full h-full object-contain" />
-                    ) : (
-                      <div
-                        className="w-full h-full rounded-xl flex items-center justify-center text-white shadow-xs"
-                        style={{ backgroundColor: currentSettings.primaryColor || '#00a859' }}
-                      >
-                        <ShoppingBag className="w-4 h-4 stroke-[2.2]" />
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* OWNER PHOTO (IF POSITION IS BELOW_LOGO) */}
-                {currentSettings.showOwnerPhoto &&
-                  currentSettings.ownerPhotoPosition === 'below_logo' && (
-                    <div className="flex flex-col items-center justify-center py-1">
-                      <div
-                        className={`overflow-hidden border-3 shadow-xs ${getPhotoSizeClass(
-                          currentSettings.ownerPhotoSize
-                        )} ${getPhotoShapeClass(currentSettings.ownerPhotoShape)}`}
-                        style={{ borderColor: currentSettings.accentColor || '#d97706' }}
-                      >
-                        {currentSettings.ownerPhotoUrl ? (
-                          <img
-                            src={currentSettings.ownerPhotoUrl}
-                            alt="Owner"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <User className="w-6 h-6 text-slate-400" />
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                {/* Store Name in Bold Premium Emerald & Gold */}
-                <h1
-                  className="font-black tracking-wide uppercase text-base sm:text-lg leading-tight"
-                  style={{ color: currentSettings.primaryColor || '#00a859' }}
-                >
-                  {currentSettings.storeName}
-                </h1>
-
-                {currentSettings.storeUrduName && (
-                  <p className="font-urdu text-sm font-bold text-slate-800 mt-0.5">
-                    {currentSettings.storeUrduName}
-                  </p>
-                )}
-
-                {/* OWNER PHOTO (IF POSITION IS BELOW_NAME) */}
-                {currentSettings.showOwnerPhoto &&
-                  currentSettings.ownerPhotoPosition === 'below_name' && (
-                    <div className="flex flex-col items-center justify-center py-2">
-                      <div
-                        className={`overflow-hidden border-3 shadow-xs ${getPhotoSizeClass(
-                          currentSettings.ownerPhotoSize
-                        )} ${getPhotoShapeClass(currentSettings.ownerPhotoShape)}`}
-                        style={{ borderColor: currentSettings.accentColor || '#d97706' }}
-                      >
-                        {currentSettings.ownerPhotoUrl ? (
-                          <img
-                            src={currentSettings.ownerPhotoUrl}
-                            alt="Owner"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <User className="w-6 h-6 text-slate-400" />
-                        )}
-                      </div>
-                      {currentSettings.ownerName && (
-                        <span className="text-[10px] font-bold text-slate-700 mt-0.5">
-                          {currentSettings.ownerName}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                <p className="text-[10px] text-slate-500 font-medium">{currentSettings.tagline}</p>
-                {currentSettings.phone && (
-                  <p className="text-[10px] text-slate-700 font-semibold mt-0.5">
-                    Ph: {currentSettings.phone}
-                  </p>
-                )}
-                {currentSettings.address && (
-                  <p className="text-[9px] text-slate-500 max-w-[280px] mx-auto leading-tight mt-0.5">
-                    {currentSettings.address}
-                  </p>
-                )}
-              </div>
-
-              {/* ======================================================= */}
-              {/* 3. RECEIPT TITLE BADGE & WELCOME MESSAGE                */}
-              {/* ======================================================= */}
-              <div className="my-2 text-center">
-                <span
-                  className="inline-block px-3 py-0.5 rounded-full text-[10px] font-black text-white shadow-xs tracking-wider uppercase"
-                  style={{ backgroundColor: currentSettings.primaryColor || '#00a859' }}
-                >
-                  {currentSettings.receiptTitle || 'OFFICIAL CASH MEMO'}
-                </span>
-                {currentSettings.welcomeMessage && (
-                  <p className="text-[9px] font-bold text-slate-500 tracking-wider mt-0.5">
-                    • {currentSettings.welcomeMessage} •
-                  </p>
-                )}
-              </div>
-
-              {/* ======================================================= */}
-              {/* 4. INVOICE META INFORMATION                             */}
-              {/* ======================================================= */}
-              <div
-                className="py-2 space-y-0.5 text-[10px]"
-                style={{
-                  borderBottom: `1px ${currentSettings.borderStyle || 'dashed'} #cbd5e1`,
-                }}
-              >
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Invoice No:</span>
-                  <span className="font-bold text-slate-900">{transaction.invoiceNumber}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Date / Time:</span>
-                  <span className="font-medium text-slate-800">{transaction.dateTime}</span>
-                </div>
-                {currentSettings.showCashierName && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Cashier:</span>
-                    <span className="font-medium text-slate-800">{transaction.cashierName}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Customer:</span>
-                  <span className="font-bold text-slate-900">{customerDisplay}</span>
-                </div>
-              </div>
-
-              {/* ======================================================= */}
-              {/* 5. ITEM DETAILS TABLE                                   */}
-              {/* ======================================================= */}
-              <div className="py-2">
-                <div
-                  className="flex justify-between text-[10px] font-black uppercase pb-1"
-                  style={{
-                    color: currentSettings.primaryColor || '#00a859',
-                    borderBottom: `1.5px ${currentSettings.borderStyle || 'dashed'} ${
-                      currentSettings.primaryColor || '#00a859'
-                    }30`,
-                  }}
-                >
-                  <span className="w-1/2">Item Description</span>
-                  <span className="w-1/4 text-center">Qty x Rate</span>
-                  <span className="w-1/4 text-right">Total</span>
-                </div>
-
-                <div className="divide-y divide-slate-100">
-                  {transaction.items.map((item) => (
-                    <div key={item.id} className="py-1.5 flex justify-between items-start text-[10px]">
-                      <div className="w-1/2 pr-1 flex items-center gap-1.5 min-w-0">
-                        {item.product.imageUrl ? (
-                          <img
-                            src={item.product.imageUrl}
-                            alt=""
-                            onError={(e) => {
-                              (e.currentTarget as HTMLImageElement).style.display = 'none';
-                            }}
-                            className="w-5 h-5 rounded object-cover border border-slate-200 shrink-0"
-                          />
-                        ) : null}
-                        <div className="min-w-0">
-                          <p className="font-bold text-slate-900 leading-tight">{item.product.name}</p>
-                          {item.product.urduName && (
-                            <p className="font-urdu text-[9px] text-slate-500">{item.product.urduName}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="w-1/4 text-center text-slate-600 font-medium tabular-nums">
-                        {item.quantity} x {formatRs(item.unitPrice)}
-                      </div>
-                      <div className="w-1/4 text-right font-bold text-slate-900 tabular-nums">
-                        {formatRs(item.lineTotal)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* ======================================================= */}
-              {/* 6. TOTALS & CALCULATIONS                                */}
-              {/* ======================================================= */}
-              <div
-                className="py-2 space-y-1 text-[11px]"
-                style={{
-                  borderTop: `1.5px ${currentSettings.borderStyle || 'dashed'} #cbd5e1`,
-                  borderBottom: `2px ${currentSettings.borderStyle || 'dashed'} ${
-                    currentSettings.primaryColor || '#00a859'
-                  }50`,
-                }}
-              >
-                <div className="flex justify-between text-slate-600">
-                  <span>Subtotal:</span>
-                  <span className="font-semibold tabular-nums">{formatRs(paymentSummary.subtotal)}</span>
-                </div>
-
-                <div
-                  className="flex justify-between font-bold"
-                  style={{ color: paymentSummary.discount > 0 ? currentSettings.accentColor || '#d97706' : '#475569' }}
-                >
-                  <span>Discount (رعایت):</span>
-                  <span className="tabular-nums">
-                    {paymentSummary.discount > 0 ? `-${formatRs(paymentSummary.discount)}` : formatRs(0)}
-                  </span>
-                </div>
-
-                {currentSettings.showTax && paymentSummary.taxAmount > 0 && (
-                  <div className="flex justify-between text-slate-600">
-                    <span>Tax:</span>
-                    <span className="tabular-nums">{formatRs(paymentSummary.taxAmount)}</span>
-                  </div>
-                )}
-
-                {/* Grand Total Highlight Badge */}
-                <div
-                  className="flex justify-between items-center p-2 rounded-xl mt-1 text-white shadow-sm"
-                  style={{ backgroundColor: currentSettings.primaryColor || '#00a859' }}
-                >
-                  <span className="font-black text-xs uppercase tracking-wider">
-                    Grand Total (کل رقم):
-                  </span>
-                  <span className="font-black text-sm sm:text-base tracking-tight">
-                    {formatRs(paymentSummary.grandTotal)}
-                  </span>
-                </div>
-              </div>
-
-              {/* ======================================================= */}
-              {/* 7. PAYMENT DETAILS (PAID AMOUNT & REMAINING BALANCE)    */}
-              {/* ======================================================= */}
-              <div
-                className="py-2 space-y-1 text-[10px]"
-                style={{
-                  borderBottom: `1px ${currentSettings.borderStyle || 'dashed'} #cbd5e1`,
-                }}
-              >
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Payment Method:</span>
-                  <span className="font-black uppercase text-slate-800">{paymentMethodLabel}</span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Paid Amount:</span>
-                  <span className="font-bold text-slate-900 tabular-nums">
-                    {formatRs(paymentSummary.paidAmount)}
-                  </span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Remaining Balance:</span>
-                  <span
-                    className={`font-bold tabular-nums ${
-                      paymentSummary.remainingBalance > 0 ? 'text-amber-700' : 'text-slate-800'
-                    }`}
-                  >
-                    {formatRs(paymentSummary.remainingBalance)}
-                  </span>
-                </div>
-
-                {paymentSummary.changeReturned > 0 && (
-                  <div
-                    className="flex justify-between font-bold"
-                    style={{ color: currentSettings.primaryColor || '#00a859' }}
-                  >
-                    <span>Change Returned (بقایا):</span>
-                    <span className="tabular-nums">{formatRs(paymentSummary.changeReturned)}</span>
-                  </div>
-                )}
-
-                {(transaction.paymentMethod === 'card' || transaction.paymentMethod === 'digital') && transaction.cardReference && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">{transaction.paymentMethod === 'digital' ? 'TID / Ref:' : 'Card Slip / Ref:'}</span>
-                    <span className="font-mono text-slate-800">{transaction.cardReference}</span>
-                  </div>
-                )}
-
-                {transaction.paymentMethod === 'credit' && (
-                  <div className="flex justify-between text-amber-800 font-bold">
-                    <span>Customer Khata:</span>
-                    <span>Recorded in Udhar Ledger</span>
-                  </div>
-                )}
-              </div>
-
-              {/* ======================================================= */}
-              {/* 8. FOOTER, BARCODE & THANK YOU MESSAGES                 */}
-              {/* ======================================================= */}
-              <div className="pt-3 text-center space-y-1">
-                {currentSettings.showFooterNotes && (
-                  <>
-                    <p className="font-bold text-slate-800 text-[10px]">{currentSettings.thankYouMessage}</p>
-                    {currentSettings.thankYouUrduMessage && (
-                      <p
-                        className="font-urdu text-xs font-bold"
-                        style={{ color: currentSettings.primaryColor || '#00a859' }}
-                      >
-                        {currentSettings.thankYouUrduMessage}
-                      </p>
-                    )}
-                    {currentSettings.footerPromo && (
-                      <p className="text-[9px] text-slate-500 font-urdu leading-tight">
-                        {currentSettings.footerPromo}
-                      </p>
-                    )}
-                  </>
-                )}
-
-                {currentSettings.showBarcode && (
-                  <div className="py-1">
-                    <div className="font-mono text-center tracking-widest text-[11px] font-black text-slate-700">
-                      ||| | |||| || ||||| |||| |||
-                    </div>
-                    <span className="text-[8px] text-slate-400 font-mono tracking-wider">
-                      {transaction.invoiceNumber}
-                    </span>
-                  </div>
-                )}
-
-                <p className="text-[8px] text-slate-400 font-sans tracking-wide pt-0.5">
-                  {currentSettings.softwareCredit}
-                </p>
-              </div>
+              <iframe
+                ref={iframeRef}
+                title="Customer Sales Bill Print Preview"
+                data-testid="receipt-thermal-preview-iframe"
+                srcDoc={thermalPreviewHtml}
+                onLoad={syncIframeHeight}
+                style={{ height: `${iframeHeight}px` }}
+                className={`bg-white border-2 border-amber-500/80 rounded-lg shadow-xl transition-all ${
+                  activePaperSize === '58mm'
+                    ? 'w-[245px]'
+                    : activePaperSize === '80mm'
+                    ? 'w-[335px]'
+                    : 'w-full max-w-[680px]'
+                }`}
+              />
             </div>
-            )}
           </div>
 
           {/* Action Buttons */}
@@ -741,8 +337,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <div
                 className={`text-xs font-bold rounded-xl px-3 py-2 border flex items-center justify-between gap-2 ${
                   printFeedback.type === 'success'
-                    ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
-                    : 'text-red-800 bg-red-50 border-red-200'
+                    ? 'text-emerald-900 bg-emerald-50 border-emerald-300'
+                    : 'text-red-900 bg-red-50 border-red-300'
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -765,7 +361,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               </div>
             )}
             {shareFeedback && (
-              <div className="text-center text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl py-1.5">
+              <div className="text-center text-xs font-bold text-slate-900 bg-amber-50 border border-amber-300 rounded-xl py-1.5">
                 {shareFeedback}
               </div>
             )}
@@ -775,7 +371,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 disabled={isPrinting}
                 onClick={() => void handlePrint(false)}
                 data-testid="receipt-print-bill-btn"
-                className="col-span-2 flex items-center justify-center gap-1.5 py-2.5 px-3 bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white rounded-xl font-black text-xs transition-colors cursor-pointer shadow-sm active:scale-98"
+                className="col-span-2 flex items-center justify-center gap-1.5 py-2.5 px-3 bg-slate-950 hover:bg-black disabled:bg-slate-400 text-amber-300 border border-amber-500 rounded-xl font-black text-xs transition-colors cursor-pointer shadow-sm active:scale-98"
               >
                 <Printer className="w-4 h-4" />
                 <span>{isPrinting ? 'Printing...' : 'Print Bill (پرنٹ کریں)'}</span>
@@ -785,10 +381,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 disabled={isTestingPrint}
                 onClick={() => void handleTestPrint()}
                 data-testid="receipt-test-print-btn"
-                className="flex items-center justify-center gap-1 py-2.5 px-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-800 border border-slate-300 rounded-xl font-bold text-xs transition-colors cursor-pointer active:scale-98"
+                className="flex items-center justify-center gap-1 py-2.5 px-2 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-slate-950 border border-amber-400 rounded-xl font-bold text-xs transition-colors cursor-pointer active:scale-98"
                 title="Send Test Print to Thermal Printer"
               >
-                <Play className="w-3.5 h-3.5 text-emerald-700" />
+                <Play className="w-3.5 h-3.5 text-amber-700" />
                 <span>{isTestingPrint ? 'Testing...' : 'Test Print'}</span>
               </button>
             </div>
@@ -797,14 +393,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <button
                 type="button"
                 onClick={handleWhatsAppShare}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl font-bold text-xs transition-colors cursor-pointer active:scale-98"
+                className="flex items-center justify-center gap-1.5 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-300 rounded-xl font-bold text-xs transition-colors cursor-pointer active:scale-98"
               >
-                <Share2 className="w-4 h-4 text-emerald-700" />
+                <Share2 className="w-4 h-4 text-amber-700" />
                 <span>Share Receipt</span>
               </button>
               <button
                 onClick={onNewSale}
-                className="py-2.5 px-4 bg-emerald-950 hover:bg-black text-white rounded-xl font-black text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs active:scale-98"
+                className="py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-black text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs active:scale-98"
               >
                 <span>Next Sale (اگلا بل)</span>
                 <ArrowRight className="w-4 h-4" />

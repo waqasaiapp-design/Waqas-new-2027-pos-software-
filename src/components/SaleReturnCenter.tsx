@@ -19,12 +19,16 @@ import {
   FileText,
   Package,
 } from 'lucide-react';
-import { Product, SaleTransaction, SaleReturn, SaleReturnItem, Customer } from '../types/pos';
+import { Product, SaleTransaction, SaleReturn, SaleReturnItem, Customer, StoreBranding } from '../types/pos';
 import { formatRs } from '../data/defaultProducts';
 import { WaqasBrandingCard } from './WaqasBrandingCard';
 import { FullScreenPageHeader } from './FullScreenPageHeader';
 import {
+  buildMartIdentitySubheaderHtml,
+  buildPermanentSoftwareOwnerHeaderHtml,
   buildPrintableHtmlDocument,
+  buildUnifiedPrintFooterHtml,
+  escapeHtml,
   loadPrinterSettings,
   printHtmlDocument,
 } from '../utils/printerService';
@@ -34,6 +38,7 @@ interface SaleReturnCenterProps {
   transactions: SaleTransaction[];
   saleReturns: SaleReturn[];
   customers: Customer[];
+  branding?: StoreBranding;
   onConfirmReturn: (returnRecord: SaleReturn) => void;
   onOpenScanner: () => void;
   onSwitchMode?: (mode: 'sale' | 'purchase' | 'return') => void;
@@ -45,6 +50,7 @@ export const SaleReturnCenter: React.FC<SaleReturnCenterProps> = ({
   transactions,
   saleReturns,
   customers,
+  branding,
   onConfirmReturn,
   onOpenScanner,
   onSwitchMode,
@@ -1086,31 +1092,33 @@ export const SaleReturnCenter: React.FC<SaleReturnCenterProps> = ({
                 onClick={async () => {
                   if (!printedReturn) return;
                   const settings = loadPrinterSettings();
+                  const paper = settings.defaultReceiptSize || '80mm';
                   const rows = printedReturn.items
                     .map(
                       (it) =>
-                        `<tr><td>${it.productName}</td><td class="text-center num">${it.quantity}</td><td class="text-right num">${formatRs(it.unitPrice)}</td><td class="text-right num">${formatRs(it.total)}</td></tr>`
+                        `<tr><td>${escapeHtml(it.productName)}</td><td class="text-center num">${it.quantity}</td><td class="text-right num">${formatRs(it.unitPrice)}</td><td class="text-right num">${formatRs(it.total)}</td></tr>`
                     )
                     .join('');
                   const body = `
-                    <div class="header-box">
-                      <h1 class="store-title">WAQAS MART</h1>
-                      <span class="doc-badge">OFFICIAL SALE RETURN MEMO</span>
-                    </div>
+                    ${buildPermanentSoftwareOwnerHeaderHtml(paper)}
+                    ${buildMartIdentitySubheaderHtml(branding, 'OFFICIAL SALE RETURN MEMO', paper)}
                     <div class="meta-grid">
-                      <div><div class="meta-label">Return Memo #</div><div class="meta-value">${printedReturn.returnNumber}</div></div>
-                      <div><div class="meta-label">Orig Invoice #</div><div class="meta-value">${printedReturn.originalInvoiceNumber}</div></div>
-                      <div><div class="meta-label">Customer</div><div class="meta-value">${printedReturn.customerName}</div></div>
-                      <div><div class="meta-label">Date</div><div class="meta-value">${printedReturn.dateTime}</div></div>
+                      <div><div class="meta-label">Return Memo #</div><div class="meta-value">${escapeHtml(printedReturn.returnNumber)}</div></div>
+                      <div><div class="meta-label">Orig Invoice #</div><div class="meta-value">${escapeHtml(printedReturn.originalInvoiceNumber)}</div></div>
+                      <div><div class="meta-label">Customer</div><div class="meta-value">${escapeHtml(printedReturn.customerName)}</div></div>
+                      <div><div class="meta-label">Date</div><div class="meta-value">${escapeHtml(printedReturn.dateTime)}</div></div>
                     </div>
                     <table><thead><tr><th>Item</th><th class="text-center">Qty</th><th class="text-right">Rate</th><th class="text-right">Total</th></tr></thead><tbody>${rows}</tbody></table>
                     <div class="summary-box">
-                      <div class="summary-row"><span>Refund Method:</span><strong>${printedReturn.refundMethod.toUpperCase()}</strong></div>
+                      <div class="summary-row"><span>Refund Method:</span><strong>${escapeHtml(printedReturn.refundMethod.toUpperCase())}</strong></div>
                       <div class="summary-row grand-row"><span>TOTAL REFUND:</span><span>${formatRs(printedReturn.totalRefund)}</span></div>
                     </div>
+                    ${buildUnifiedPrintFooterHtml(paper, {
+                      customMessage: 'Official Sale Return & Stock Credit Receipt',
+                    })}
                   `;
                   const docHtml = buildPrintableHtmlDocument(body, {
-                    paperSize: settings.defaultReceiptSize || '80mm',
+                    paperSize: paper,
                     title: `Return Memo ${printedReturn.returnNumber}`,
                   });
                   const res = await printHtmlDocument(docHtml);

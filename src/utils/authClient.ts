@@ -1,4 +1,4 @@
-import { AuthSession, AuthUser, BootstrapAuthStatus, ShopAccount } from '../types/pos';
+import { AuthSession, AuthUser, BootstrapAuthStatus, ShopAccount, ProtectedSoftwareOwnerBranding } from '../types/pos';
 import { AUTH_POLICY_VERSION } from '../version';
 import { getApiBaseUrl, safeFetchJson } from './apiClient';
 import {
@@ -379,4 +379,56 @@ export async function revokeOtherSuperAdminSessions(): Promise<string> {
     body: '{}',
   });
   return res.data?.message || 'Other sessions terminated.';
+}
+
+export async function fetchSoftwareOwnerProfile(): Promise<ProtectedSoftwareOwnerBranding | null> {
+  try {
+    const res = await safeFetchJson<{ success: boolean; profile?: ProtectedSoftwareOwnerBranding }>(
+      '/api/software-owner-profile'
+    );
+    return res.data?.profile || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function updateSuperAdminSoftwareOwnerProfile(
+  payload: Partial<ProtectedSoftwareOwnerBranding>
+): Promise<{ profile: ProtectedSoftwareOwnerBranding; message: string }> {
+  const res = await safeFetchJson<{
+    success: boolean;
+    message?: string;
+    profile?: ProtectedSoftwareOwnerBranding;
+  }>('/api/super-admin/software-owner-profile', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok || !res.data?.success || !res.data?.profile) {
+    throw new Error(res.data?.message || 'Failed to update Software Owner print branding.');
+  }
+  return {
+    profile: res.data.profile,
+    message: res.data?.message || 'Software Owner print branding updated.',
+  };
+}
+
+export async function resetSuperAdminSoftwareOwnerProfile(): Promise<{
+  profile: ProtectedSoftwareOwnerBranding;
+  message: string;
+}> {
+  const res = await safeFetchJson<{
+    success: boolean;
+    message?: string;
+    profile?: ProtectedSoftwareOwnerBranding;
+  }>('/api/super-admin/software-owner-profile/reset', {
+    method: 'POST',
+    body: '{}',
+  });
+  if (!res.ok || !res.data?.success || !res.data?.profile) {
+    throw new Error(res.data?.message || 'Failed to reset Software Owner print branding.');
+  }
+  return {
+    profile: res.data.profile,
+    message: res.data?.message || 'Software Owner print branding restored to defaults.',
+  };
 }

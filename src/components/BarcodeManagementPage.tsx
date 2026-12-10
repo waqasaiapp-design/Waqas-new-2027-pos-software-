@@ -15,7 +15,13 @@ import {
 import { Product, StoreBranding } from '../types/pos';
 import { formatRs } from '../data/defaultProducts';
 import { FullScreenPageHeader } from './FullScreenPageHeader';
-import { buildPrintableHtmlDocument, printHtmlDocument } from '../utils/printerService';
+import {
+  buildMartIdentitySubheaderHtml,
+  buildPermanentSoftwareOwnerHeaderHtml,
+  buildPrintableHtmlDocument,
+  escapeHtml,
+  printHtmlDocument,
+} from '../utils/printerService';
 
 // Standard Code128B Encoding Table (codes 0..106)
 const CODE128_PATTERNS: string[] = [
@@ -233,12 +239,12 @@ export const BarcodeManagementPage: React.FC<BarcodeManagementPageProps> = ({
       const svg = buildCode128SvgString(code, labelPaper === '58mm' ? 32 : 38);
       for (let c = 0; c < copies; c++) {
         labelsHtml.push(`
-          <div class="avoid-break" style="border:1px solid #cbd5e1;border-radius:6px;padding:6px 8px;text-align:center;background:#fff;">
-            <div style="font-size:8.5px;font-weight:900;color:#065f46;text-transform:uppercase;letter-spacing:0.5px;">${storeTitle}</div>
-            <div style="font-size:10px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0;">${product.name}</div>
+          <div class="avoid-break" style="border:1.5px solid #000000;border-top:2.5px solid #b45309;border-radius:5px;padding:6px 8px;text-align:center;background:#ffffff;">
+            <div style="font-size:8.5px;font-weight:900;color:#000000;text-transform:uppercase;letter-spacing:0.5px;">${escapeHtml(storeTitle)}</div>
+            <div style="font-size:10px;font-weight:800;color:#000000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0;">${escapeHtml(product.name)}</div>
             <div style="margin:3px auto;max-width:160px;">${svg}</div>
-            <div style="font-family:monospace;font-size:9px;font-weight:700;letter-spacing:1px;color:#334155;">${code}</div>
-            <div style="font-size:11px;font-weight:900;color:#0f172a;margin-top:2px;">${formatRs(product.price)}</div>
+            <div style="font-family:monospace;font-size:9px;font-weight:800;letter-spacing:1px;color:#000000;">${escapeHtml(code)}</div>
+            <div style="font-size:11px;font-weight:900;color:#000000;margin-top:2px;">${formatRs(product.price)}</div>
           </div>
         `);
       }
@@ -246,7 +252,9 @@ export const BarcodeManagementPage: React.FC<BarcodeManagementPageProps> = ({
 
     const gridCols = labelPaper === 'a4' ? 'repeat(4, minmax(0, 1fr))' : '1fr';
     const body = `
-      <div style="display:grid;grid-template-columns:${gridCols};gap:8px;">
+      ${buildPermanentSoftwareOwnerHeaderHtml(labelPaper, { compactPromo: labelPaper !== 'a4' })}
+      ${buildMartIdentitySubheaderHtml(branding, 'BARCODE STICKER SHEET', labelPaper)}
+      <div style="display:grid;grid-template-columns:${gridCols};gap:8px;margin-top:6px;">
         ${labelsHtml.join('')}
       </div>
     `;

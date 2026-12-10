@@ -4,6 +4,7 @@ import {
   CustomerLedgerEntry,
   DailyHisabRow,
   DEFAULT_PRINTER_SETTINGS,
+  DEFAULT_PROTECTED_SOFTWARE_OWNER,
   DEFAULT_RECEIPT_SETTINGS,
   ExpenseEntry,
   ExpiryAlertRow,
@@ -12,6 +13,7 @@ import {
   PrinterPaperSize,
   PrinterSettings,
   Product,
+  ProtectedSoftwareOwnerBranding,
   PurchaseReturn,
   PurchaseTransaction,
   ReceiptSettings,
@@ -28,7 +30,98 @@ import { formatRs } from '../data/defaultProducts';
 import type { ComputedDetailsDailyHisabDayResult } from './detailsDailyHisabHelpers';
 
 const PRINTER_SETTINGS_KEY = 'waqas_mart_printer_settings_v1';
+const SOFTWARE_OWNER_CACHE_KEY = 'waqas_pos_software_owner_profile_v1';
 const DUPLICATE_PRINT_COOLDOWN_MS = 2500;
+const LEGACY_UNSPLASH_OWNER_SUBSTR = 'images.unsplash.com/photo-1507003211169';
+
+let inMemorySoftwareOwnerProfile: ProtectedSoftwareOwnerBranding | null = null;
+
+export function getCachedSoftwareOwnerProfile(): ProtectedSoftwareOwnerBranding {
+  if (inMemorySoftwareOwnerProfile) {
+    return inMemorySoftwareOwnerProfile;
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(SOFTWARE_OWNER_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          const normalized: ProtectedSoftwareOwnerBranding = {
+            ...DEFAULT_PROTECTED_SOFTWARE_OWNER,
+            ...parsed,
+            urduPromoLines:
+              Array.isArray(parsed.urduPromoLines) && parsed.urduPromoLines.length > 0
+                ? parsed.urduPromoLines
+                : DEFAULT_PROTECTED_SOFTWARE_OWNER.urduPromoLines,
+            isPermanentlyLocked: true,
+          };
+          inMemorySoftwareOwnerProfile = normalized;
+          return normalized;
+        }
+      }
+    }
+  } catch {}
+  return { ...DEFAULT_PROTECTED_SOFTWARE_OWNER };
+}
+
+export function setCachedSoftwareOwnerProfile(
+  profile?: Partial<ProtectedSoftwareOwnerBranding> | null
+): ProtectedSoftwareOwnerBranding {
+  const src = profile && typeof profile === 'object' ? profile : {};
+  const normalized: ProtectedSoftwareOwnerBranding = {
+    softwareName: String(src.softwareName || DEFAULT_PROTECTED_SOFTWARE_OWNER.softwareName).trim(),
+    ownerName: String(src.ownerName || DEFAULT_PROTECTED_SOFTWARE_OWNER.ownerName).trim(),
+    whatsappNumber: String(src.whatsappNumber || DEFAULT_PROTECTED_SOFTWARE_OWNER.whatsappNumber).trim(),
+    mobileNumber: String(src.mobileNumber || DEFAULT_PROTECTED_SOFTWARE_OWNER.mobileNumber).trim(),
+    highlightBadge: String(src.highlightBadge || DEFAULT_PROTECTED_SOFTWARE_OWNER.highlightBadge).trim(),
+    urduTagline: String(src.urduTagline || DEFAULT_PROTECTED_SOFTWARE_OWNER.urduTagline).trim(),
+    urduPromoLines:
+      Array.isArray(src.urduPromoLines) && src.urduPromoLines.length > 0
+        ? src.urduPromoLines.map((l) => String(l || '').trim()).filter(Boolean)
+        : [...DEFAULT_PROTECTED_SOFTWARE_OWNER.urduPromoLines],
+    martSubtitleDefault: String(
+      src.martSubtitleDefault || DEFAULT_PROTECTED_SOFTWARE_OWNER.martSubtitleDefault
+    ).trim(),
+    footerThankYouUrdu: String(
+      src.footerThankYouUrdu || DEFAULT_PROTECTED_SOFTWARE_OWNER.footerThankYouUrdu
+    ).trim(),
+    footerSloganUrdu: String(
+      src.footerSloganUrdu || DEFAULT_PROTECTED_SOFTWARE_OWNER.footerSloganUrdu
+    ).trim(),
+    isPermanentlyLocked: true,
+    updatedAt: src.updatedAt,
+    updatedBy: src.updatedBy,
+  };
+  inMemorySoftwareOwnerProfile = normalized;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(SOFTWARE_OWNER_CACHE_KEY, JSON.stringify(normalized));
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('waqas_software_owner_updated', { detail: normalized }));
+    }
+  } catch {}
+  return normalized;
+}
+
+export function getSanitizedReceiptSettings(
+  input?: Partial<ReceiptSettings> | null
+): ReceiptSettings {
+  const merged: ReceiptSettings = {
+    ...DEFAULT_RECEIPT_SETTINGS,
+    ...(input || {}),
+  };
+  const photo = typeof merged.ownerPhotoUrl === 'string' ? merged.ownerPhotoUrl : '';
+  const hasLegacyUnsplash = photo.includes(LEGACY_UNSPLASH_OWNER_SUBSTR);
+  return {
+    ...merged,
+    ownerPhotoUrl: hasLegacyUnsplash ? '' : photo,
+    showOwnerPhoto: false,
+    primaryColor: '#000000',
+    accentColor: '#b45309',
+    headerBgColor: '#ffffff',
+  };
+}
 
 export interface PrintExecutionResult {
   ok: boolean;
@@ -752,13 +845,183 @@ while ($listener.IsListening) {
 // ============================================================================
 // ISOLATED OFF-SCREEN IFRAME HTML PRINT ENGINE (ZERO BLANK RECEIPTS)
 // ============================================================================
-function escapeHtml(value: unknown): string {
+export function escapeHtml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function resolveSavedMartMeta(
+  branding?: StoreBranding,
+  receiptSettings?: ReceiptSettings | null
+): {
+  martName: string;
+  martUrduName: string;
+  martTagline: string;
+  martPhone: string;
+  martAddress: string;
+} {
+  const soft = getCachedSoftwareOwnerProfile();
+  const cleanRs = receiptSettings ? getSanitizedReceiptSettings(receiptSettings) : null;
+  let storedMartOwner: any = null;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem('waqas_mart_owner_profile_v2');
+      if (raw) storedMartOwner = JSON.parse(raw);
+    }
+  } catch {}
+
+  const martName =
+    cleanRs?.storeName?.trim() ||
+    branding?.storeName?.trim() ||
+    storedMartOwner?.martName?.trim() ||
+    'WAQAS MART';
+
+  const martUrduName = cleanRs?.storeUrduName?.trim() || '';
+
+  const rawTagline = cleanRs?.tagline?.trim() || branding?.subtitle?.trim() || '';
+  const martTagline =
+    !rawTagline || rawTagline === 'Quality Products • Better Life'
+      ? soft.martSubtitleDefault || 'Better Shop Better Business'
+      : rawTagline;
+
+  const extraBranding = branding as (StoreBranding & { phone?: string; address?: string }) | undefined;
+  const martPhone =
+    cleanRs?.phone?.trim() ||
+    extraBranding?.phone?.trim() ||
+    storedMartOwner?.mobileNumber?.trim() ||
+    '';
+
+  const martAddress =
+    cleanRs?.address?.trim() ||
+    extraBranding?.address?.trim() ||
+    storedMartOwner?.address?.trim() ||
+    '';
+
+  return { martName, martUrduName, martTagline, martPhone, martAddress };
+}
+
+export function buildPermanentSoftwareOwnerHeaderHtml(
+  paperSize: PrinterPaperSize = 'a4',
+  options?: { compactPromo?: boolean; profileOverride?: ProtectedSoftwareOwnerBranding }
+): string {
+  const soft = options?.profileOverride || getCachedSoftwareOwnerProfile();
+  const is58 = paperSize === '58mm';
+  const is80 = paperSize === '80mm';
+  const isThermal = is58 || is80;
+  const compact = Boolean(options?.compactPromo);
+
+  const promoLinesHtml = soft.urduPromoLines
+    .map(
+      (line, idx) =>
+        `<div class="urdu-promo-line ${idx === 1 ? 'urdu-promo-brand' : ''}">${escapeHtml(line)}</div>`
+    )
+    .join('');
+
+  return `
+    <div class="software-owner-top">
+      <div class="software-owner-title">${escapeHtml(soft.softwareName)}</div>
+      <div class="software-owner-meta">
+        <span><strong>Software Owner:</strong> ${escapeHtml(soft.ownerName)}</span>
+      </div>
+      <div class="software-owner-contacts ${isThermal ? 'contacts-stack' : 'contacts-inline'}">
+        <span><strong>WhatsApp:</strong> ${escapeHtml(soft.whatsappNumber)}</span>
+        ${!is58 ? `<span class="gold-sep">•</span>` : ''}
+        <span><strong>Contact Number:</strong> ${escapeHtml(soft.mobileNumber)}</span>
+      </div>
+      <div class="best-pos-wrap">
+        <span class="best-pos-badge">${escapeHtml(soft.highlightBadge)}</span>
+      </div>
+      <div class="font-urdu software-urdu-tagline" dir="rtl" lang="ur">
+        "${escapeHtml(soft.urduTagline)}"
+      </div>
+      ${
+        compact
+          ? ''
+          : `<div class="urdu-promo-box" dir="rtl" lang="ur">
+              ${promoLinesHtml}
+              <div class="urdu-promo-contact" dir="ltr">
+                <strong>WhatsApp:</strong> ${escapeHtml(soft.whatsappNumber)} &nbsp;|&nbsp; <strong>Contact:</strong> ${escapeHtml(soft.mobileNumber)}
+              </div>
+            </div>`
+      }
+    </div>
+  `;
+}
+
+export function buildMartIdentitySubheaderHtml(
+  branding?: StoreBranding,
+  docBadge: string = 'OFFICIAL DOCUMENT',
+  paperSize: PrinterPaperSize = 'a4',
+  receiptSettings?: ReceiptSettings | null,
+  extraSubtitle?: string
+): string {
+  const { martName, martUrduName, martTagline, martPhone, martAddress } = resolveSavedMartMeta(
+    branding,
+    receiptSettings
+  );
+  const soft = getCachedSoftwareOwnerProfile();
+  const cleanTagline =
+    martTagline && martTagline.toLowerCase() !== soft.martSubtitleDefault.toLowerCase()
+      ? `${soft.martSubtitleDefault} · ${martTagline}`
+      : soft.martSubtitleDefault;
+
+  const is58 = paperSize === '58mm';
+
+  return `
+    <div class="mart-subheader">
+      <div class="mart-name">${escapeHtml(martName)}</div>
+      ${martUrduName ? `<div class="font-urdu mart-urdu" dir="rtl" lang="ur">${escapeHtml(martUrduName)}</div>` : ''}
+      <div class="mart-tagline">${escapeHtml(cleanTagline)}</div>
+      ${
+        martAddress || martPhone
+          ? `<div class="mart-details">
+              ${martAddress ? `<div>${escapeHtml(martAddress)}</div>` : ''}
+              ${martPhone ? `<div><strong>Tel:</strong> ${escapeHtml(martPhone)}</div>` : ''}
+            </div>`
+          : ''
+      }
+      <div class="doc-badge-wrap">
+        <span class="doc-badge">${escapeHtml(docBadge)}</span>
+      </div>
+      ${
+        extraSubtitle
+          ? `<div style="margin-top:3px;font-size:${is58 ? '8px' : '9.5px'};font-weight:700;color:#000000;">${escapeHtml(extraSubtitle)}</div>`
+          : ''
+      }
+    </div>
+  `;
+}
+
+export function buildUnifiedPrintFooterHtml(
+  paperSize: PrinterPaperSize = 'a4',
+  options?: {
+    customMessage?: string;
+    barcodeText?: string;
+    extraLine?: string;
+  }
+): string {
+  const soft = getCachedSoftwareOwnerProfile();
+  const is58 = paperSize === '58mm';
+  return `
+    <div class="print-footer-box avoid-break">
+      <div class="font-urdu footer-thank-urdu" dir="rtl" lang="ur">${escapeHtml(soft.footerThankYouUrdu)}</div>
+      <div class="font-urdu footer-slogan-urdu" dir="rtl" lang="ur">${escapeHtml(soft.footerSloganUrdu)}</div>
+      ${options?.customMessage ? `<div class="footer-custom">${escapeHtml(options.customMessage)}</div>` : ''}
+      ${
+        options?.barcodeText
+          ? `<div class="footer-barcode">*${escapeHtml(options.barcodeText)}*</div>`
+          : ''
+      }
+      ${options?.extraLine ? `<div class="footer-extra">${escapeHtml(options.extraLine)}</div>` : ''}
+      <div class="footer-software-credit" style="font-size:${is58 ? '7.5px' : '8.5px'};">
+        <strong>${escapeHtml(soft.softwareName)}</strong> · ${escapeHtml(soft.ownerName)} · WhatsApp: ${escapeHtml(soft.whatsappNumber)} · Contact: ${escapeHtml(soft.mobileNumber)}
+      </div>
+    </div>
+  `;
 }
 
 export function buildPrintableHtmlDocument(
@@ -769,6 +1032,7 @@ export function buildPrintableHtmlDocument(
   const orientation = options.orientation || 'portrait';
   const title = options.title || 'WAQAS POS Print Document';
   const isThermal = paperSize === '58mm' || paperSize === '80mm';
+  const is58 = paperSize === '58mm';
 
   const pageSizeRule =
     paperSize === '58mm'
@@ -777,12 +1041,11 @@ export function buildPrintableHtmlDocument(
       ? '80mm auto'
       : `A4 ${orientation}`;
 
-  const pageMargin = paperSize === 'a4' ? '10mm' : '0mm';
-  // True printable roll widths for Windows 58mm (48mm printable) and 80mm (72mm printable) thermal heads
+  const pageMargin = paperSize === 'a4' ? '8mm' : '0mm';
   const containerWidth =
     paperSize === '58mm' ? '48mm' : paperSize === '80mm' ? '72mm' : '100%';
   const baseFontSize =
-    paperSize === '58mm' ? '9.5px' : paperSize === '80mm' ? '11px' : '12px';
+    paperSize === '58mm' ? '9px' : paperSize === '80mm' ? '10.5px' : '11.5px';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -804,70 +1067,217 @@ export function buildPrintableHtmlDocument(
       margin: 0;
       padding: 0;
       width: ${isThermal ? containerWidth : '100%'};
-      background: #ffffff;
-      color: ${isThermal ? '#000000' : '#0f172a'};
-      font-family: ${isThermal ? "'Consolas', 'Courier New', 'Segoe UI', Arial, sans-serif" : "'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif"};
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-family: ${isThermal ? "'Segoe UI', 'Arial', 'Tahoma', sans-serif" : "'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif"};
       font-size: ${baseFontSize};
-      line-height: ${isThermal ? '1.32' : '1.4'};
+      line-height: ${isThermal ? '1.36' : '1.42'};
     }
     .print-sheet {
       width: 100%;
       max-width: ${containerWidth};
       margin: 0 auto;
-      padding: ${paperSize === 'a4' ? '0' : paperSize === '58mm' ? '1.5mm 1mm' : '2mm 1.5mm'};
-      color: ${isThermal ? '#000000' : '#0f172a'};
+      padding: ${paperSize === 'a4' ? '4px' : is58 ? '1.5mm 1mm' : '2mm 1.5mm'};
+      color: #000000;
       background: #ffffff;
     }
     .font-urdu {
-      font-family: 'Noto Nastaliq Urdu', 'Segoe UI', sans-serif;
-      line-height: 1.65;
+      font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Alvi Nastaleeq', 'Nafees Web Naskh', 'Segoe UI', 'Tahoma', sans-serif;
+      direction: rtl;
+      unicode-bidi: embed;
+      line-height: ${is58 ? '1.75' : '1.8'};
     }
-    .header-box {
+
+    /* =====================================================================
+       PERMANENT SOFTWARE OWNER HEADER (TOP OF EVERY PRINTED DOCUMENT)
+       ===================================================================== */
+    .software-owner-top {
       text-align: center;
-      padding-bottom: ${isThermal ? '5px' : '8px'};
-      margin-bottom: ${isThermal ? '6px' : '10px'};
-      border-bottom: ${isThermal ? '1.5px dashed #000000' : '2px solid #047857'};
+      padding-bottom: ${is58 ? '4px' : '7px'};
+      margin-bottom: ${is58 ? '5px' : '8px'};
+      border-bottom: 2px solid #b45309;
+      background: #ffffff;
+      color: #000000;
     }
-    .store-title {
-      margin: 0;
-      font-size: ${paperSize === '58mm' ? '13.5px' : paperSize === '80mm' ? '16px' : '20px'};
+    .software-owner-title {
+      font-size: ${is58 ? '13px' : isThermal ? '15.5px' : '19px'};
       font-weight: 900;
-      color: ${isThermal ? '#000000' : '#064e3b'};
+      letter-spacing: 0.5px;
+      color: #000000;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .software-owner-meta {
+      margin-top: 2px;
+      font-size: ${is58 ? '8.5px' : isThermal ? '10px' : '11.5px'};
+      font-weight: 800;
+      color: #000000;
+    }
+    .software-owner-contacts {
+      margin-top: 1px;
+      font-size: ${is58 ? '8px' : isThermal ? '9.5px' : '11px'};
+      font-weight: 800;
+      color: #000000;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: ${is58 ? '1px 6px' : '2px 8px'};
+    }
+    .software-owner-contacts.contacts-stack {
+      flex-direction: ${is58 ? 'column' : 'row'};
+    }
+    .gold-sep {
+      color: #b45309;
+      font-weight: 900;
+    }
+    .best-pos-wrap {
+      margin: ${is58 ? '3px 0 2px' : '4px 0 3px'};
+    }
+    .best-pos-badge {
+      display: inline-block;
+      padding: ${is58 ? '1px 6px' : '2px 10px'};
+      background: #fffbeb;
+      color: #000000;
+      border: 1.5px solid #b45309;
+      border-radius: 3px;
+      font-size: ${is58 ? '8px' : isThermal ? '9px' : '10px'};
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+    }
+    .software-urdu-tagline {
+      margin-top: 2px;
+      font-size: ${is58 ? '9.5px' : isThermal ? '11px' : '13px'};
+      font-weight: 800;
+      color: #000000;
+    }
+    .urdu-promo-box {
+      margin-top: ${is58 ? '4px' : '6px'};
+      padding: ${is58 ? '4px 4px' : isThermal ? '5px 6px' : '7px 12px'};
+      background: #fffbeb;
+      border: 1.5px solid #b45309;
+      border-top: 2.5px solid #b45309;
+      border-radius: 4px;
+      text-align: center;
+      color: #000000;
+    }
+    .urdu-promo-line {
+      font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Alvi Nastaleeq', 'Nafees Web Naskh', 'Segoe UI', 'Tahoma', sans-serif;
+      font-size: ${is58 ? '8.5px' : isThermal ? '9.8px' : '11.5px'};
+      font-weight: 700;
+      line-height: ${is58 ? '1.68' : '1.75'};
+      color: #000000;
+    }
+    .urdu-promo-brand {
+      font-weight: 900;
+      font-size: ${is58 ? '9px' : isThermal ? '10.5px' : '12.5px'};
+      color: #000000;
+    }
+    .urdu-promo-contact {
+      margin-top: 3px;
+      padding-top: 2px;
+      border-top: 1px dashed #b45309;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: ${is58 ? '7.8px' : isThermal ? '9px' : '10px'};
+      font-weight: 800;
+      color: #000000;
+    }
+
+    /* =====================================================================
+       MART IDENTITY SUBHEADER (BELOW SOFTWARE OWNER HEADER)
+       ===================================================================== */
+    .mart-subheader {
+      text-align: center;
+      padding-bottom: ${is58 ? '4px' : '7px'};
+      margin-bottom: ${is58 ? '5px' : '8px'};
+      border-bottom: 2px solid #000000;
+      background: #ffffff;
+      color: #000000;
+    }
+    .mart-name {
+      font-size: ${is58 ? '12.5px' : isThermal ? '15px' : '18px'};
+      font-weight: 900;
+      color: #000000;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .mart-urdu {
+      font-size: ${is58 ? '10px' : isThermal ? '11.5px' : '13px'};
+      font-weight: 800;
+      color: #000000;
+    }
+    .mart-tagline {
+      font-size: ${is58 ? '8px' : isThermal ? '9.5px' : '10.5px'};
+      font-weight: 800;
+      color: #78350f;
       letter-spacing: 0.3px;
+      margin-top: 1px;
+    }
+    .mart-details {
+      margin-top: 2px;
+      font-size: ${is58 ? '7.8px' : isThermal ? '9px' : '10px'};
+      font-weight: 700;
+      color: #000000;
+    }
+    .doc-badge-wrap {
+      margin-top: 4px;
     }
     .doc-badge {
       display: inline-block;
-      margin-top: 3px;
-      padding: ${isThermal ? '1.5px 6px' : '2px 10px'};
-      border-radius: ${isThermal ? '2px' : '4px'};
-      background: ${isThermal ? '#ffffff' : '#047857'};
-      color: ${isThermal ? '#000000' : '#ffffff'};
-      border: ${isThermal ? '1px solid #000000' : 'none'};
+      padding: ${is58 ? '1.5px 6px' : '2.5px 10px'};
+      border-radius: 3px;
+      background: #ffffff;
+      color: #000000;
+      border: 1.5px solid #000000;
+      border-left: 4px solid #b45309;
+      border-right: 4px solid #b45309;
       font-weight: 900;
-      font-size: ${paperSize === '58mm' ? '8.5px' : '10px'};
+      font-size: ${is58 ? '8px' : isThermal ? '9.5px' : '10.5px'};
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.5px;
     }
+
+    /* =====================================================================
+       META GRIDS, TABLES & SUMMARY BLOCKS (WHITE + BLACK + GOLD)
+       ===================================================================== */
     .meta-grid {
       display: grid;
       grid-template-columns: ${paperSize === 'a4' ? 'repeat(4, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))'};
-      gap: 6px;
-      margin-bottom: 10px;
-      padding: 8px;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      gap: ${is58 ? '3px' : '6px'};
+      margin-bottom: ${isThermal ? '6px' : '10px'};
+      padding: ${is58 ? '4px' : '7px 8px'};
+      background: #ffffff;
+      border: 1.5px solid #000000;
+      border-top: 2.5px solid #b45309;
+      border-radius: 4px;
     }
     .meta-label {
-      font-size: 9.5px;
-      color: #64748b;
+      font-size: ${is58 ? '7.5px' : '9px'};
+      color: #78350f;
       text-transform: uppercase;
-      font-weight: 700;
+      font-weight: 800;
     }
     .meta-value {
-      font-size: 11px;
-      font-weight: 800;
-      color: #0f172a;
+      font-size: ${is58 ? '8.5px' : '10.5px'};
+      font-weight: 900;
+      color: #000000;
+      word-break: break-word;
+    }
+    .receipt-info-block {
+      margin-bottom: ${is58 ? '4px' : '6px'};
+      padding: ${is58 ? '3px 0' : '4px 0'};
+      border-bottom: 1.5px dashed #000000;
+      font-size: ${is58 ? '8.5px' : isThermal ? '10px' : '11px'};
+      color: #000000;
+    }
+    .receipt-info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      padding: 1px 0;
+      flex-wrap: wrap;
     }
     table {
       width: 100%;
@@ -875,70 +1285,139 @@ export function buildPrintableHtmlDocument(
       margin-bottom: ${isThermal ? '5px' : '10px'};
       font-variant-numeric: tabular-nums;
       table-layout: ${isThermal ? 'fixed' : 'auto'};
+      background: #ffffff;
+      color: #000000;
     }
     th, td {
       border: ${isThermal ? 'none' : '1px solid #cbd5e1'};
       border-bottom: ${isThermal ? '1px dotted #000000' : '1px solid #cbd5e1'};
-      padding: ${paperSize === 'a4' ? '6px 8px' : paperSize === '58mm' ? '2.5px 1px' : '3px 2px'};
+      padding: ${paperSize === 'a4' ? '5px 7px' : is58 ? '2.5px 1px' : '3.5px 2px'};
       text-align: left;
       vertical-align: top;
       word-break: break-word;
-      color: ${isThermal ? '#000000' : 'inherit'};
+      color: #000000;
     }
     th {
-      background: ${isThermal ? '#ffffff' : '#064e3b'};
-      color: ${isThermal ? '#000000' : '#ffffff'};
-      border-top: ${isThermal ? '1.5px dashed #000000' : 'none'};
-      border-bottom: ${isThermal ? '1.5px dashed #000000' : 'none'};
+      background: #fffbeb !important;
+      color: #000000 !important;
+      border-top: 1.5px solid #000000 !important;
+      border-bottom: 2px solid #b45309 !important;
       font-weight: 900;
-      font-size: ${paperSize === 'a4' ? '10.5px' : paperSize === '58mm' ? '8.5px' : '9.5px'};
+      font-size: ${paperSize === 'a4' ? '10px' : is58 ? '8px' : '9px'};
       text-transform: uppercase;
     }
     tbody tr:nth-child(even) {
-      background: ${isThermal ? '#ffffff' : '#f8fafc'};
+      background: ${isThermal ? '#ffffff' : '#fafafa'};
     }
     tfoot td {
-      background: ${isThermal ? '#ffffff' : '#ecfdf5'};
+      background: #fffbeb !important;
       font-weight: 900;
-      color: ${isThermal ? '#000000' : '#064e3b'};
-      border-top: 2px solid ${isThermal ? '#000000' : '#047857'};
+      color: #000000 !important;
+      border-top: 2px solid #000000 !important;
+      border-bottom: 2px solid #b45309 !important;
     }
     .text-right { text-align: right; }
     .text-center { text-align: center; }
-    .num { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+    .num { font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; }
+    .item-code {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: ${is58 ? '7.5px' : '8.5px'};
+      font-weight: 700;
+      color: #334155;
+    }
     .summary-box {
-      margin-top: 5px;
-      padding: ${isThermal ? '4px 0' : '8px 10px'};
-      background: ${isThermal ? '#ffffff' : '#f0fdf4'};
-      border: ${isThermal ? 'none' : '1.5px solid #047857'};
-      border-top: ${isThermal ? '1.5px dashed #000000' : '1.5px solid #047857'};
-      border-bottom: ${isThermal ? '1.5px dashed #000000' : '1.5px solid #047857'};
-      border-radius: ${isThermal ? '0' : '6px'};
+      margin-top: 6px;
+      padding: ${isThermal ? '5px 4px' : '8px 12px'};
+      background: #ffffff;
+      border: 1.5px solid #000000;
+      border-top: 2.5px solid #b45309;
+      border-bottom: 2.5px solid #b45309;
+      border-radius: ${isThermal ? '2px' : '5px'};
     }
     .summary-row {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
       gap: 6px;
-      padding: 1.5px 0;
+      padding: 2px 0;
       color: #000000;
+      font-weight: 700;
     }
     .grand-row {
-      margin-top: 3px;
-      padding: 4px 0 3px 0;
-      border-top: 1.5px dashed ${isThermal ? '#000000' : '#047857'};
-      border-bottom: ${isThermal ? '1px dashed #000000' : 'none'};
-      font-size: ${paperSize === '58mm' ? '11.5px' : '13.5px'};
+      margin: 4px -2px;
+      padding: ${is58 ? '4px 4px' : '6px 8px'};
+      background: #fffbeb;
+      border-top: 2px solid #000000;
+      border-bottom: 2px solid #b45309;
+      font-size: ${is58 ? '13px' : isThermal ? '15.5px' : '17.5px'};
       font-weight: 900;
-      color: ${isThermal ? '#000000' : '#064e3b'};
+      color: #000000;
+      letter-spacing: 0.3px;
     }
-    .footer-note {
-      margin-top: ${isThermal ? '6px' : '12px'};
-      padding-top: ${isThermal ? '5px' : '8px'};
-      border-top: 1px dashed ${isThermal ? '#000000' : '#94a3b8'};
+    .udhaar-highlight {
+      margin-top: 4px;
+      padding: ${is58 ? '3px 4px' : '5px 8px'};
+      background: #ffffff;
+      border: 1.5px dashed #b45309;
+      border-radius: 3px;
+      font-weight: 800;
+      color: #000000;
+    }
+    .section-heading {
+      margin: 10px 0 4px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #000000;
+      background: #fffbeb;
+      border-left: 4px solid #b45309;
+      border-bottom: 1.5px solid #000000;
+      text-transform: uppercase;
+    }
+    .print-footer-box, .footer-note {
+      margin-top: ${isThermal ? '7px' : '12px'};
+      padding-top: ${isThermal ? '6px' : '9px'};
+      border-top: 2px solid #b45309;
       text-align: center;
-      font-size: ${paperSize === '58mm' ? '8.5px' : '9.5px'};
-      color: ${isThermal ? '#000000' : '#475569'};
+      color: #000000;
+      background: #ffffff;
+    }
+    .footer-thank-urdu {
+      font-size: ${is58 ? '11px' : isThermal ? '13px' : '15px'};
+      font-weight: 900;
+      color: #000000;
+    }
+    .footer-slogan-urdu {
+      font-size: ${is58 ? '9.5px' : isThermal ? '11px' : '12.5px'};
+      font-weight: 800;
+      color: #78350f;
+    }
+    .footer-custom {
+      margin-top: 2px;
+      font-size: ${is58 ? '8px' : '9.5px'};
+      font-weight: 800;
+      color: #000000;
+    }
+    .footer-barcode {
+      margin-top: 3px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: ${is58 ? '8.5px' : '10px'};
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #000000;
+    }
+    .footer-extra {
+      margin-top: 2px;
+      font-size: ${is58 ? '7.5px' : '9px'};
+      font-weight: 700;
+      color: #334155;
+    }
+    .footer-software-credit {
+      margin-top: 4px;
+      padding-top: 3px;
+      border-top: 1px dashed #b45309;
+      color: #000000;
+      font-weight: 700;
     }
     .thermal-line {
       border-top: 1px dashed #000000;
@@ -1263,87 +1742,136 @@ export function formatPaymentMethodLabel(tx: SaleTransaction): string {
   }
 }
 
+export interface SaleReceiptUdhaarContext {
+  customers?: Customer[];
+  customerLedgerEntries?: CustomerLedgerEntry[];
+  previousUdhaar?: number;
+  currentUdhaar?: number;
+}
+
+function resolveCustomerUdhaarForTx(
+  tx: SaleTransaction,
+  ctx?: SaleReceiptUdhaarContext
+): { matchedCustomer?: Customer; phone: string; currentBalance: number | null; previousBalance: number | null } {
+  const custList = ctx?.customers || [];
+  let matched: Customer | undefined;
+  if (tx.customerId) {
+    matched = custList.find((c) => c.id === tx.customerId);
+  }
+  if (!matched && tx.customerPhone) {
+    const cleanPhone = tx.customerPhone.replace(/\D/g, '');
+    if (cleanPhone.length >= 6) {
+      matched = custList.find((c) => (c.phone || '').replace(/\D/g, '') === cleanPhone);
+    }
+  }
+  if (!matched && tx.customerName && tx.customerName.trim().toLowerCase() !== 'walk-in customer') {
+    const lowerName = tx.customerName.trim().toLowerCase();
+    const matchesByName = custList.filter((c) => c.name.trim().toLowerCase() === lowerName);
+    if (matchesByName.length === 1) {
+      matched = matchesByName[0];
+    }
+  }
+
+  const phone = tx.customerPhone?.trim() || matched?.phone?.trim() || '';
+
+  if (typeof ctx?.currentUdhaar === 'number') {
+    return {
+      matchedCustomer: matched,
+      phone,
+      previousBalance: typeof ctx.previousUdhaar === 'number' ? ctx.previousUdhaar : null,
+      currentBalance: ctx.currentUdhaar,
+    };
+  }
+
+  if (matched) {
+    const entries = (ctx?.customerLedgerEntries || []).filter((e) => e.customerId === matched!.id);
+    const opening = Number(matched.previousBalance) || 0;
+    const creditSum = entries.reduce((s, e) => s + (Number(e.credit) || 0), 0);
+    const debitSum = entries.reduce((s, e) => s + (Number(e.debit) || 0), 0);
+    const currentBalance = opening + creditSum - debitSum;
+    const invEntry = entries.find((e) => e.invoiceNumber === tx.invoiceNumber);
+    const previousBalance = invEntry
+      ? currentBalance - (Number(invEntry.credit) || 0) + (Number(invEntry.debit) || 0)
+      : null;
+    return {
+      matchedCustomer: matched,
+      phone,
+      previousBalance,
+      currentBalance,
+    };
+  }
+
+  return { matchedCustomer: undefined, phone, previousBalance: null, currentBalance: null };
+}
+
 export function buildSaleReceiptHtml(
   tx: SaleTransaction,
   branding?: StoreBranding,
   receiptSettings: ReceiptSettings = DEFAULT_RECEIPT_SETTINGS,
-  paperOverride?: PrinterPaperSize
+  paperOverride?: PrinterPaperSize,
+  udhaarCtx?: SaleReceiptUdhaarContext
 ): string {
   const settings = loadPrinterSettings();
-  const paper = paperOverride || settings.defaultReceiptSize || receiptSettings.paperSize || '80mm';
-  const storeName = receiptSettings.storeName || branding?.storeName || 'WAQAS MART';
-  const storeUrdu = receiptSettings.storeUrduName || '';
+  const cleanRs = getSanitizedReceiptSettings(receiptSettings);
+  const paper = paperOverride || settings.defaultReceiptSize || cleanRs.paperSize || '80mm';
   const isThermal = paper === '58mm' || paper === '80mm';
   const is58 = paper === '58mm';
   const customerDisplay = tx.customerName?.trim() || 'Walk-in Customer';
   const paymentSummary = computeReceiptPaymentSummary(tx);
   const paymentLabel = formatPaymentMethodLabel(tx);
-
-  const ownerPhotoBlock =
-    !is58 && receiptSettings.showOwnerPhoto && receiptSettings.ownerPhotoUrl
-      ? `<div style="margin-bottom:4px;text-align:center;">
-           <img src="${escapeHtml(receiptSettings.ownerPhotoUrl)}" alt="Owner" onerror="this.style.display='none'" style="width:${
-             isThermal ? '42px' : '64px'
-           };height:${isThermal ? '42px' : '64px'};object-fit:cover;border-radius:${
-             receiptSettings.ownerPhotoShape === 'square'
-               ? '6px'
-               : receiptSettings.ownerPhotoShape === 'rounded'
-               ? '12px'
-               : '9999px'
-           };border:1.5px solid ${isThermal ? '#000000' : escapeHtml(receiptSettings.accentColor || '#d97706')};" />
-           ${
-             receiptSettings.ownerName
-               ? `<div style="font-size:9px;font-weight:800;color:${
-                   isThermal ? '#000000' : escapeHtml(receiptSettings.primaryColor || '#047857')
-                 };margin-top:2px;">${escapeHtml(receiptSettings.ownerName)}</div>`
-               : ''
-           }
-         </div>`
-      : '';
+  const udhaarInfo = resolveCustomerUdhaarForTx(tx, udhaarCtx);
 
   const rowsHtml = (tx.items || [])
-    .map(
-      (it, idx) => `
+    .map((it, idx) => {
+      const code = it.product.barcode || it.product.sku || '';
+      const itemDisc = Number(it.discountAmount) || 0;
+      return `
       <tr>
-        ${!isThermal ? `<td class="text-center">${idx + 1}</td>` : ''}
-        <td style="width:${isThermal ? (is58 ? '44%' : '46%') : 'auto'};">
-          <div style="font-weight:800;">${escapeHtml(it.product.name)}</div>
-          ${it.product.urduName && !is58 ? `<div class="font-urdu" style="font-size:8.5px;">${escapeHtml(it.product.urduName)}</div>` : ''}
+        ${!isThermal ? `<td class="text-center num">${idx + 1}</td>` : ''}
+        <td style="width:${isThermal ? (is58 ? '45%' : '46%') : 'auto'};">
+          <div style="font-weight:900;color:#000000;">${escapeHtml(it.product.name)}</div>
+          ${it.product.urduName && !is58 ? `<div class="font-urdu" style="font-size:8.5px;color:#000000;">${escapeHtml(it.product.urduName)}</div>` : ''}
+          ${isThermal && code ? `<div class="item-code">Code: ${escapeHtml(code)}</div>` : ''}
+          ${cleanRs.showItemizedDiscount && itemDisc > 0 ? `<div style="font-size:8px;font-weight:700;color:#78350f;">Disc: -${formatRs(itemDisc)}</div>` : ''}
         </td>
+        ${!isThermal ? `<td class="item-code">${escapeHtml(code || '-')}</td>` : ''}
         <td class="text-center num" style="width:${isThermal ? '12%' : 'auto'};">${it.quantity}</td>
-        <td class="text-right num" style="width:${isThermal ? '20%' : 'auto'};">${Number(it.unitPrice).toFixed(0)}</td>
+        <td class="text-right num" style="width:${isThermal ? '19%' : 'auto'};">${Number(it.unitPrice).toFixed(0)}</td>
         <td class="text-right num" style="width:${isThermal ? '24%' : 'auto'};font-weight:900;">${Number(it.lineTotal).toFixed(0)}</td>
-      </tr>`
-    )
+      </tr>`;
+    })
     .join('');
 
-  const body = `
-    <div class="header-box">
-      ${ownerPhotoBlock}
-      <h1 class="store-title">${escapeHtml(storeName)}</h1>
-      ${storeUrdu ? `<div class="font-urdu" style="font-weight:700;font-size:${is58 ? '10px' : '11.5px'};">${escapeHtml(storeUrdu)}</div>` : ''}
-      ${receiptSettings.tagline ? `<div style="font-size:${is58 ? '8px' : '9px'};">${escapeHtml(receiptSettings.tagline)}</div>` : ''}
-      ${receiptSettings.phone ? `<div style="font-size:${is58 ? '8.5px' : '9.5px'};font-weight:800;">Ph: ${escapeHtml(receiptSettings.phone)}</div>` : ''}
-      ${receiptSettings.address ? `<div style="font-size:${is58 ? '8px' : '8.5px'};">${escapeHtml(receiptSettings.address)}</div>` : ''}
-      <span class="doc-badge">${escapeHtml(receiptSettings.receiptTitle || 'OFFICIAL CASH RECEIPT')}</span>
-    </div>
+  const showUdhaarSection =
+    tx.paymentMethod === 'credit' ||
+    (udhaarInfo.currentBalance !== null && udhaarInfo.currentBalance !== 0);
 
-    <div style="display:grid;grid-template-columns:1fr;gap:2px;margin-bottom:6px;font-size:${is58 ? '9px' : '10px'};">
-      <div style="display:flex;justify-content:space-between;gap:4px;">
-        <span><strong>Invoice:</strong> ${escapeHtml(tx.invoiceNumber)}</span>
-        <span><strong>Pay:</strong> ${escapeHtml(paymentLabel)}</span>
+  const body = `
+    ${buildPermanentSoftwareOwnerHeaderHtml(paper)}
+    ${buildMartIdentitySubheaderHtml(
+      branding,
+      cleanRs.receiptTitle || 'CUSTOMER SALES BILL / کیش میمو',
+      paper,
+      cleanRs
+    )}
+
+    <div class="receipt-info-block">
+      <div class="receipt-info-row">
+        <span><strong>Invoice #:</strong> ${escapeHtml(tx.invoiceNumber)}</span>
+        <span><strong>Payment:</strong> ${escapeHtml(paymentLabel)}</span>
       </div>
-      <div style="display:flex;justify-content:space-between;gap:4px;">
-        <span><strong>Date:</strong> ${escapeHtml(tx.dateTime)}</span>
+      <div class="receipt-info-row">
+        <span><strong>Date &amp; Time:</strong> ${escapeHtml(tx.dateTime)}</span>
       </div>
-      <div style="display:flex;justify-content:space-between;gap:4px;">
+      <div class="receipt-info-row">
         <span><strong>Customer:</strong> ${escapeHtml(customerDisplay)}${
-          tx.customerPhone ? ` (${escapeHtml(tx.customerPhone)})` : ''
+          udhaarInfo.matchedCustomer?.id ? ` (${escapeHtml(udhaarInfo.matchedCustomer.id)})` : ''
         }</span>
+        ${udhaarInfo.phone ? `<span><strong>Phone:</strong> ${escapeHtml(udhaarInfo.phone)}</span>` : ''}
       </div>
       ${
-        receiptSettings.showCashierName && tx.cashierName
-          ? `<div><strong>Cashier:</strong> ${escapeHtml(tx.cashierName)}</div>`
+        cleanRs.showCashierName && tx.cashierName
+          ? `<div class="receipt-info-row"><span><strong>Cashier:</strong> ${escapeHtml(tx.cashierName)}</span></div>`
           : ''
       }
     </div>
@@ -1352,9 +1880,10 @@ export function buildSaleReceiptHtml(
       <thead>
         <tr>
           ${!isThermal ? '<th class="text-center" style="width:28px;">#</th>' : ''}
-          <th style="width:${isThermal ? (is58 ? '44%' : '46%') : 'auto'};">Product</th>
+          <th style="width:${isThermal ? (is58 ? '45%' : '46%') : 'auto'};">Product Name${isThermal ? ' / Code' : ''}</th>
+          ${!isThermal ? '<th>Barcode / Code</th>' : ''}
           <th class="text-center" style="width:${isThermal ? '12%' : 'auto'};">Qty</th>
-          <th class="text-right" style="width:${isThermal ? '20%' : 'auto'};">Rate</th>
+          <th class="text-right" style="width:${isThermal ? '19%' : 'auto'};">Price</th>
           <th class="text-right" style="width:${isThermal ? '24%' : 'auto'};">Total</th>
         </tr>
       </thead>
@@ -1369,28 +1898,46 @@ export function buildSaleReceiptHtml(
         paymentSummary.discount > 0 ? `-${formatRs(paymentSummary.discount)}` : formatRs(0)
       }</span></div>
       ${
-        paymentSummary.taxAmount > 0
-          ? `<div class="summary-row"><span>Tax / GST:</span><span class="num">${formatRs(paymentSummary.taxAmount)}</span></div>`
+        paymentSummary.taxAmount > 0 || cleanRs.showTax
+          ? `<div class="summary-row"><span>Tax / VAT:</span><span class="num">${formatRs(paymentSummary.taxAmount)}</span></div>`
           : ''
       }
       <div class="summary-row grand-row"><span>GRAND TOTAL:</span><span class="num">${formatRs(paymentSummary.grandTotal)}</span></div>
-      <div class="summary-row"><span>Payment Method:</span><span class="num">${escapeHtml(paymentLabel)}</span></div>
       <div class="summary-row"><span>Paid Amount:</span><span class="num">${formatRs(paymentSummary.paidAmount)}</span></div>
       <div class="summary-row"><span>Remaining Balance:</span><span class="num">${formatRs(paymentSummary.remainingBalance)}</span></div>
+      <div class="summary-row"><span>Payment Method:</span><span class="num">${escapeHtml(paymentLabel)}</span></div>
       ${
         paymentSummary.changeReturned > 0
           ? `<div class="summary-row"><span>Change Returned:</span><span class="num">${formatRs(paymentSummary.changeReturned)}</span></div>`
           : ''
       }
+      ${
+        showUdhaarSection && udhaarInfo.currentBalance !== null
+          ? `<div class="udhaar-highlight">
+              ${
+                udhaarInfo.previousBalance !== null
+                  ? `<div class="summary-row"><span>Previous Udhaar:</span><span class="num">${formatRs(udhaarInfo.previousBalance)}</span></div>`
+                  : ''
+              }
+              <div class="summary-row"><span>Customer Udhaar Balance:</span><span class="num">${formatRs(udhaarInfo.currentBalance)}</span></div>
+            </div>`
+          : ''
+      }
     </div>
 
-    <div class="footer-note avoid-break">
-      ${receiptSettings.thankYouMessage ? `<div style="font-weight:800;">${escapeHtml(receiptSettings.thankYouMessage)}</div>` : ''}
-      ${receiptSettings.thankYouUrduMessage ? `<div class="font-urdu" style="font-weight:700;">${escapeHtml(receiptSettings.thankYouUrduMessage)}</div>` : ''}
-      ${receiptSettings.footerPromo ? `<div class="font-urdu">${escapeHtml(receiptSettings.footerPromo)}</div>` : ''}
-      <div style="margin-top:3px;font-family:monospace;font-size:9.5px;font-weight:800;">*${escapeHtml(tx.invoiceNumber)}*</div>
-      <div style="margin-top:2px;font-size:8px;">${escapeHtml(receiptSettings.softwareCredit || 'WAQAS MART POS')}</div>
-    </div>
+    ${buildUnifiedPrintFooterHtml(paper, {
+      customMessage:
+        cleanRs.thankYouMessage && cleanRs.thankYouMessage !== 'Thank you for shopping with us!'
+          ? cleanRs.thankYouMessage
+          : undefined,
+      barcodeText: cleanRs.showBarcode ? tx.invoiceNumber : undefined,
+      extraLine:
+        cleanRs.showFooterNotes &&
+        cleanRs.footerPromo &&
+        cleanRs.footerPromo !== 'بہتر دکان، بہتر کاروبار!'
+          ? cleanRs.footerPromo
+          : undefined,
+    })}
   `;
 
   return buildPrintableHtmlDocument(body, {
@@ -1424,33 +1971,49 @@ export function buildSaleEscPosLines(
   tx: SaleTransaction,
   branding?: StoreBranding,
   receiptSettings: ReceiptSettings = DEFAULT_RECEIPT_SETTINGS,
-  paperOverride?: PrinterPaperSize
+  paperOverride?: PrinterPaperSize,
+  udhaarCtx?: SaleReceiptUdhaarContext
 ): string[] {
   const settings = loadPrinterSettings();
-  const paper = paperOverride || settings.defaultReceiptSize || receiptSettings.paperSize || '80mm';
+  const soft = getCachedSoftwareOwnerProfile();
+  const cleanRs = getSanitizedReceiptSettings(receiptSettings);
+  const paper = paperOverride || settings.defaultReceiptSize || cleanRs.paperSize || '80mm';
   const widthChars = paper === '58mm' ? 32 : 46;
   const divider = '-'.repeat(widthChars);
-  const storeName = (receiptSettings.storeName || branding?.storeName || 'WAQAS MART').toUpperCase();
+  const mart = resolveSavedMartMeta(branding, cleanRs);
   const paymentSummary = computeReceiptPaymentSummary(tx);
   const paymentLabel = formatPaymentMethodLabel(tx);
   const customerDisplay = tx.customerName?.trim() || 'Walk-in Customer';
+  const udhaarInfo = resolveCustomerUdhaarForTx(tx, udhaarCtx);
 
   const lines: string[] = [
-    ...wrapFixedText(storeName, widthChars),
-    ...(receiptSettings.phone ? wrapFixedText(`Ph: ${receiptSettings.phone}`, widthChars) : []),
+    ...wrapFixedText(soft.softwareName.toUpperCase(), widthChars),
+    ...wrapFixedText(`Owner: ${soft.ownerName}`, widthChars),
+    ...wrapFixedText(`WA: ${soft.whatsappNumber} | Mob: ${soft.mobileNumber}`, widthChars),
+    ...wrapFixedText(soft.highlightBadge.toUpperCase(), widthChars),
+    divider,
+    ...wrapFixedText(mart.martName.toUpperCase(), widthChars),
+    ...wrapFixedText(soft.martSubtitleDefault, widthChars),
+    ...(mart.martAddress ? wrapFixedText(mart.martAddress, widthChars) : []),
+    ...(mart.martPhone ? wrapFixedText(`Ph: ${mart.martPhone}`, widthChars) : []),
     divider,
     ...wrapFixedText(`Invoice: ${tx.invoiceNumber}`, widthChars),
     ...wrapFixedText(`Date: ${tx.dateTime}`, widthChars),
     ...wrapFixedText(`Customer: ${customerDisplay}`, widthChars),
+    ...(udhaarInfo.phone ? wrapFixedText(`Phone: ${udhaarInfo.phone}`, widthChars) : []),
     ...wrapFixedText(`Payment: ${paymentLabel}`, widthChars),
     divider,
-    formatLeftRightEscLine('PRODUCT / QTY x RATE', 'TOTAL', widthChars),
+    formatLeftRightEscLine('PRODUCT / CODE / QTY x RATE', 'TOTAL', widthChars),
     divider,
   ];
 
   for (const it of tx.items || []) {
     const itemNameLines = wrapFixedText(it.product.name || 'Item', widthChars);
     lines.push(...itemNameLines);
+    const code = it.product.barcode || it.product.sku || '';
+    if (code) {
+      lines.push(...wrapFixedText(`  Code: ${code}`, widthChars));
+    }
     const leftDetail = `  ${it.quantity} x Rs.${Number(it.unitPrice).toFixed(0)}`;
     const rightTotal = `Rs.${Number(it.lineTotal).toFixed(0)}`;
     lines.push(formatLeftRightEscLine(leftDetail, rightTotal, widthChars));
@@ -1465,8 +2028,8 @@ export function buildSaleEscPosLines(
       widthChars
     )
   );
-  if (paymentSummary.taxAmount > 0) {
-    lines.push(formatLeftRightEscLine('Tax:', `Rs.${paymentSummary.taxAmount.toFixed(0)}`, widthChars));
+  if (paymentSummary.taxAmount > 0 || cleanRs.showTax) {
+    lines.push(formatLeftRightEscLine('Tax / VAT:', `Rs.${paymentSummary.taxAmount.toFixed(0)}`, widthChars));
   }
   lines.push(formatLeftRightEscLine('GRAND TOTAL:', `Rs.${paymentSummary.grandTotal.toFixed(0)}`, widthChars));
   lines.push(formatLeftRightEscLine('Paid Amount:', `Rs.${paymentSummary.paidAmount.toFixed(0)}`, widthChars));
@@ -1474,8 +2037,12 @@ export function buildSaleEscPosLines(
   if (paymentSummary.changeReturned > 0) {
     lines.push(formatLeftRightEscLine('Change:', `Rs.${paymentSummary.changeReturned.toFixed(0)}`, widthChars));
   }
+  if (udhaarInfo.currentBalance !== null && (tx.paymentMethod === 'credit' || udhaarInfo.currentBalance !== 0)) {
+    lines.push(formatLeftRightEscLine('Customer Udhaar:', `Rs.${udhaarInfo.currentBalance.toFixed(0)}`, widthChars));
+  }
   lines.push(divider);
-  lines.push(...wrapFixedText(receiptSettings.thankYouMessage || 'Thank you for shopping at WAQAS MART!', widthChars));
+  lines.push(...wrapFixedText(cleanRs.thankYouMessage || 'Thank you for shopping with us!', widthChars));
+  lines.push(...wrapFixedText(`${soft.softwareName} | ${soft.whatsappNumber}`, widthChars));
   return lines;
 }
 
@@ -1484,7 +2051,7 @@ export async function printSaleReceipt(
   branding?: StoreBranding,
   receiptSettings: ReceiptSettings = DEFAULT_RECEIPT_SETTINGS,
   paperOverride?: PrinterPaperSize,
-  options?: { allowDuplicate?: boolean }
+  options?: { allowDuplicate?: boolean } & SaleReceiptUdhaarContext
 ): Promise<PrintExecutionResult> {
   const settings = loadPrinterSettings();
   const mode = settings.connectionType || 'system';
@@ -1516,8 +2083,8 @@ export async function printSaleReceipt(
   }
 
   const paper = paperOverride || settings.defaultReceiptSize || receiptSettings.paperSize || '80mm';
-  const escLines = buildSaleEscPosLines(tx, branding, receiptSettings, paper);
-  const html = buildSaleReceiptHtml(tx, branding, receiptSettings, paper);
+  const escLines = buildSaleEscPosLines(tx, branding, receiptSettings, paper, options);
+  const html = buildSaleReceiptHtml(tx, branding, receiptSettings, paper, options);
 
   // Stamp timestamp immediately before sending so rapid double-taps cannot slip through async gap
   recentInvoicePrintTimestamps.set(tx.invoiceNumber, now);
@@ -1532,11 +2099,12 @@ export async function printSaleReceipt(
 // ============================================================================
 // 2. PURCHASE INVOICE (NEW PURCHASE & OLD PURCHASE REPRINT)
 // ============================================================================
-export async function printPurchaseInvoice(
+export function buildPurchaseInvoiceHtml(
   purchase: PurchaseTransaction,
   branding?: StoreBranding,
-  paperOverride?: PrinterPaperSize
-): Promise<PrintExecutionResult> {
+  paperOverride?: PrinterPaperSize,
+  receiptSettings?: ReceiptSettings | null
+): string {
   const settings = loadPrinterSettings();
   const paper = paperOverride || settings.defaultReportSize || 'a4';
   const hasNegative = purchase.items.some((it) => it.quantity < 0);
@@ -1544,29 +2112,32 @@ export async function printPurchaseInvoice(
     .map((it, idx) => {
       const isNeg = it.quantity < 0;
       return `
-      <tr style="${isNeg ? 'background:#fef2f2;' : ''}">
-        <td class="text-center">${idx + 1}</td>
+      <tr style="${isNeg ? 'background:#fff5f5;' : ''}">
+        <td class="text-center num">${idx + 1}</td>
         <td>
-          <strong>${escapeHtml(it.productName)}</strong>
-          <div style="font-size:9px;color:#64748b;">${escapeHtml(it.barcode || '')}</div>
-          ${isNeg ? `<div style="font-size:9px;font-weight:800;color:#b91c1c;">STOCK DEDUCTION (${it.quantity})</div>` : ''}
+          <strong style="color:#000000;">${escapeHtml(it.productName)}</strong>
+          ${it.barcode ? `<div class="item-code">Code: ${escapeHtml(it.barcode)}</div>` : ''}
+          ${isNeg ? `<div style="font-size:9px;font-weight:900;color:#991b1b;">STOCK DEDUCTION (${it.quantity})</div>` : ''}
         </td>
-        <td class="text-center num" style="${isNeg ? 'color:#b91c1c;font-weight:800;' : ''}">${it.quantity}</td>
+        <td class="text-center num" style="${isNeg ? 'color:#991b1b;font-weight:900;' : ''}">${it.quantity}</td>
         <td class="text-right num">${formatRs(it.purchaseCost)}</td>
         <td class="text-right num">${formatRs(it.discount || 0)}</td>
-        <td class="text-right num" style="text-align:right;">${formatRs(it.vat ?? it.tax ?? 0)}</td>
-        <td class="text-right num" style="${isNeg ? 'color:#b91c1c;font-weight:800;' : ''}">${formatRs(it.lineTotal)}</td>
+        <td class="text-right num">${formatRs(it.vat ?? it.tax ?? 0)}</td>
+        <td class="text-right num" style="${isNeg ? 'color:#991b1b;font-weight:900;' : ''}">${formatRs(it.lineTotal)}</td>
       </tr>`;
     })
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">${hasNegative ? 'PURCHASE / STOCK ADJUSTMENT VOUCHER' : 'PURCHASE INVOICE VOUCHER'}</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml(paper)}
+    ${buildMartIdentitySubheaderHtml(
+      branding,
+      hasNegative ? 'PURCHASE / STOCK ADJUSTMENT INVOICE' : 'PURCHASE INVOICE / خریداری بل',
+      paper,
+      receiptSettings
+    )}
 
-    <div class="meta-grid">
+    <div class="meta-grid avoid-break">
       <div><div class="meta-label">Purchase Invoice #</div><div class="meta-value">${escapeHtml(purchase.purchaseInvoiceNo)}</div></div>
       <div><div class="meta-label">Purchase Date</div><div class="meta-value">${escapeHtml(purchase.purchaseDate)}</div></div>
       <div><div class="meta-label">Supplier Name</div><div class="meta-value">${escapeHtml(purchase.supplierName)}</div></div>
@@ -1595,18 +2166,40 @@ export async function printPurchaseInvoice(
       <div class="summary-row"><span>Subtotal:</span><span class="num">${formatRs(purchase.subtotal)}</span></div>
       <div class="summary-row"><span>Discount:</span><span class="num">-${formatRs(purchase.totalDiscount || 0)}</span></div>
       <div class="summary-row"><span>Tax / VAT:</span><span class="num">${formatRs(purchase.totalTax || 0)}</span></div>
-      <div class="summary-row grand-row"><span>GRAND TOTAL:</span><span>${formatRs(purchase.grandTotal)}</span></div>
-      <div class="summary-row"><span>Amount Paid (${escapeHtml(purchase.paymentMethod)}):</span><span class="num">${formatRs(purchase.amountPaid)}</span></div>
+      <div class="summary-row grand-row"><span>GRAND TOTAL:</span><span class="num">${formatRs(purchase.grandTotal)}</span></div>
+      <div class="summary-row"><span>Payment Method:</span><span class="num">${escapeHtml(String(purchase.paymentMethod || 'CASH').toUpperCase())}</span></div>
+      <div class="summary-row"><span>Paid Amount:</span><span class="num">${formatRs(purchase.amountPaid)}</span></div>
       <div class="summary-row"><span>Remaining Payable:</span><span class="num">${formatRs(purchase.remainingBalance)}</span></div>
-      ${purchase.notes ? `<div style="margin-top:6px;font-size:10px;color:#475569;">Notes: ${escapeHtml(purchase.notes)}</div>` : ''}
+      ${purchase.notes ? `<div style="margin-top:6px;font-size:10px;color:#000000;"><strong>Notes:</strong> ${escapeHtml(purchase.notes)}</div>` : ''}
     </div>
 
-    <div class="footer-note">WAQAS POS SOFTWARE · Purchase Stock Reconciliation Voucher</div>
+    ${buildUnifiedPrintFooterHtml(paper, {
+      barcodeText: purchase.purchaseInvoiceNo,
+      extraLine: 'Purchase Stock Reconciliation Voucher',
+    })}
   `;
 
+  return buildPrintableHtmlDocument(body, {
+    paperSize: paper,
+    title: `Purchase ${purchase.purchaseInvoiceNo}`,
+  });
+}
+
+export async function printPurchaseInvoice(
+  purchase: PurchaseTransaction,
+  branding?: StoreBranding,
+  paperOverride?: PrinterPaperSize,
+  receiptSettings?: ReceiptSettings | null
+): Promise<PrintExecutionResult> {
+  const soft = getCachedSoftwareOwnerProfile();
   const escLines = [
+    soft.softwareName.toUpperCase(),
+    `Owner: ${soft.ownerName}`,
+    `WA: ${soft.whatsappNumber} | Mob: ${soft.mobileNumber}`,
+    '--------------------------------',
     branding?.storeName || 'WAQAS MART',
-    hasNegative ? 'PURCHASE / STOCK ADJUSTMENT' : 'PURCHASE INVOICE',
+    soft.martSubtitleDefault,
+    'PURCHASE INVOICE',
     `Inv: ${purchase.purchaseInvoiceNo}`,
     `Date: ${purchase.purchaseDate}`,
     `Supplier: ${purchase.supplierName}`,
@@ -1620,7 +2213,7 @@ export async function printPurchaseInvoice(
   ].filter(Boolean);
 
   return executeThermalOrHtmlPrint(
-    buildPrintableHtmlDocument(body, { paperSize: paper, title: `Purchase ${purchase.purchaseInvoiceNo}` }),
+    buildPurchaseInvoiceHtml(purchase, branding, paperOverride, receiptSettings),
     escLines
   );
 }
@@ -1635,12 +2228,13 @@ export async function printPurchaseReturnReceipt(
 ): Promise<PrintExecutionResult> {
   const settings = loadPrinterSettings();
   const paper = paperOverride || settings.defaultReportSize || 'a4';
+  const soft = getCachedSoftwareOwnerProfile();
   const rows = ret.items
     .map(
       (it, idx) => `
       <tr>
         <td class="text-center">${idx + 1}</td>
-        <td><strong>${escapeHtml(it.productName)}</strong>${it.reason ? `<div style="font-size:9px;color:#64748b;">Reason: ${escapeHtml(it.reason)}</div>` : ''}</td>
+        <td><strong>${escapeHtml(it.productName)}</strong>${it.reason ? `<div class="item-code">Reason: ${escapeHtml(it.reason)}</div>` : ''}</td>
         <td class="text-center num">${it.quantity}</td>
         <td class="text-right num">${formatRs(it.purchasePrice)}</td>
         <td class="text-right num">${formatRs(it.lineTotal)}</td>
@@ -1649,10 +2243,8 @@ export async function printPurchaseReturnReceipt(
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">PURCHASE RETURN RECEIPT</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml(paper)}
+    ${buildMartIdentitySubheaderHtml(branding, 'PURCHASE RETURN RECEIPT', paper)}
     <div class="meta-grid">
       <div><div class="meta-label">Return #</div><div class="meta-value">${escapeHtml(ret.returnNumber)}</div></div>
       <div><div class="meta-label">Date</div><div class="meta-value">${escapeHtml(ret.date)}</div></div>
@@ -1667,22 +2259,28 @@ export async function printPurchaseReturnReceipt(
     </table>
     <div class="summary-box avoid-break">
       <div class="summary-row"><span>Settlement Method:</span><span class="num">${ret.refundType === 'reduce_payable' ? 'Reduce Supplier Payable' : 'Cash Refund Received'}</span></div>
-      <div class="summary-row grand-row"><span>TOTAL RETURN AMOUNT:</span><span>${formatRs(ret.totalRefund)}</span></div>
+      <div class="summary-row grand-row"><span>TOTAL RETURN AMOUNT:</span><span>${formatRs(Number(ret.totalRefund || 0))}</span></div>
       ${ret.notes ? `<div style="margin-top:4px;font-size:10px;">Notes: ${escapeHtml(ret.notes)}</div>` : ''}
     </div>
-    <div class="footer-note">WAQAS POS SOFTWARE · Purchase Return Stock Deduction Receipt</div>
+    ${buildUnifiedPrintFooterHtml(paper, {
+      customMessage: 'Purchase Return Stock Deduction Receipt',
+    })}
   `;
 
   const escLines = [
+    soft.softwareName,
+    `Software Owner: ${soft.ownerName}`,
+    `WhatsApp: ${soft.whatsappNumber} | Contact: ${soft.mobileNumber}`,
     branding?.storeName || 'WAQAS MART',
+    soft.martSubtitleDefault,
     'PURCHASE RETURN RECEIPT',
     `Return #: ${ret.returnNumber}`,
     `Date: ${ret.date}`,
     `Supplier: ${ret.supplierName}`,
     '--------------------------------',
-    ...ret.items.map((it) => `${it.productName.slice(0, 18)} x${it.quantity} = ${it.lineTotal.toFixed(0)}`),
+    ...(ret.items || []).map((it) => `${it.productName.slice(0, 18)} x${it.quantity} = ${(Number(it.lineTotal) || 0).toFixed(0)}`),
     '--------------------------------',
-    `Total Return: Rs. ${ret.totalRefund.toFixed(0)}`,
+    `Total Return: Rs. ${(Number(ret.totalRefund) || 0).toFixed(0)}`,
   ];
 
   return executeThermalOrHtmlPrint(
@@ -1712,19 +2310,20 @@ export async function printPurchaseReturnsSummaryReport(
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">PURCHASE RETURNS REGISTER</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, 'PURCHASE RETURNS REGISTER', 'a4')}
     <table>
       <thead>
         <tr><th class="text-center">#</th><th>Return #</th><th>Date</th><th>Supplier</th><th>Orig Bill</th><th class="text-center">Items Qty</th><th class="text-right">Total Amount</th></tr>
       </thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows || '<tr><td colspan="7" class="text-center">No purchase returns recorded</td></tr>'}</tbody>
       <tfoot>
         <tr><td colspan="6" class="text-right">TOTAL PURCHASE RETURNS (${returns.length})</td><td class="text-right num">${formatRs(totalRefund)}</td></tr>
       </tfoot>
     </table>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
   return printHtmlDocument(buildPrintableHtmlDocument(body, { paperSize: 'a4', title: 'Purchase Returns Report' }));
 }
@@ -1757,12 +2356,10 @@ export async function printCustomerLedgerReport(
   const totalDebit = entries.reduce((s, e) => s + (Number(e.debit) || 0), 0);
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">CUSTOMER UDHAAR LEDGER (کھاتہ بیان)</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, 'CUSTOMER UDHAAR LEDGER (کھاتہ بیان)', 'a4')}
     <div class="meta-grid">
-      <div><div class="meta-label">Customer Name</div><div class="meta-value">${escapeHtml(customer.name)}</div></div>
+      <div><div class="meta-label">Customer Name</div><div class="meta-value">${escapeHtml(customer.name)}${customer.id ? ` (${escapeHtml(customer.id)})` : ''}</div></div>
       <div><div class="meta-label">Phone</div><div class="meta-value">${escapeHtml(customer.phone || 'N/A')}</div></div>
       <div><div class="meta-label">Opening Balance</div><div class="meta-value">${formatRs(customer.previousBalance || 0)}</div></div>
       <div><div class="meta-label">Current Receivable</div><div class="meta-value">${formatRs(running)}</div></div>
@@ -1771,7 +2368,7 @@ export async function printCustomerLedgerReport(
       <thead>
         <tr><th class="text-center">#</th><th>Date</th><th>Details</th><th class="text-right">Udhaar (+)</th><th class="text-right">Recovery (-)</th><th class="text-right">Balance</th></tr>
       </thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows || '<tr><td colspan="6" class="text-center">No transactions recorded</td></tr>'}</tbody>
       <tfoot>
         <tr>
           <td colspan="3" class="text-right">TOTALS</td>
@@ -1781,7 +2378,9 @@ export async function printCustomerLedgerReport(
         </tr>
       </tfoot>
     </table>
-    <div class="footer-note">Printed on ${new Date().toLocaleString('en-PK')} · WAQAS POS SOFTWARE</div>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
   return printHtmlDocument(buildPrintableHtmlDocument(body, { paperSize: 'a4', title: `Customer Ledger - ${customer.name}` }));
 }
@@ -1796,7 +2395,7 @@ export async function printAllCustomersLedgerSummary(
       (c, i) => `
       <tr>
         <td class="text-center">${i + 1}</td>
-        <td><strong>${escapeHtml(c.name)}</strong></td>
+        <td><strong>${escapeHtml(c.name)}</strong>${c.id ? `<div class="item-code">${escapeHtml(c.id)}</div>` : ''}</td>
         <td>${escapeHtml(c.phone || '-')}</td>
         <td class="text-right num">${formatRs(c.previousBalance || 0)}</td>
         <td class="text-right num">${formatRs(c.totalCredit)}</td>
@@ -1807,19 +2406,20 @@ export async function printAllCustomersLedgerSummary(
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">ALL CUSTOMERS UDHAAR SUMMARY</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, 'ALL CUSTOMERS UDHAAR SUMMARY', 'a4')}
     <table>
       <thead>
         <tr><th class="text-center">#</th><th>Customer Name</th><th>Phone</th><th class="text-right">Opening</th><th class="text-right">Total Udhaar</th><th class="text-right">Recovered</th><th class="text-right">Net Balance</th></tr>
       </thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows || '<tr><td colspan="7" class="text-center">No customer accounts found</td></tr>'}</tbody>
       <tfoot>
         <tr><td colspan="6" class="text-right">TOTAL MARKET RECEIVABLE (${customers.length} Customers)</td><td class="text-right num">${formatRs(grandTotalBalance)}</td></tr>
       </tfoot>
     </table>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
   return printHtmlDocument(buildPrintableHtmlDocument(body, { paperSize: 'a4', title: 'All Customers Udhaar Report' }));
 }
@@ -1851,10 +2451,8 @@ export async function printSupplierLedgerReport(
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">SUPPLIER LEDGER STATEMENT</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, 'SUPPLIER LEDGER STATEMENT', 'a4')}
     <div class="meta-grid">
       <div><div class="meta-label">Supplier</div><div class="meta-value">${escapeHtml(supplier.name)}</div></div>
       <div><div class="meta-label">Phone</div><div class="meta-value">${escapeHtml(supplier.phone || 'N/A')}</div></div>
@@ -1865,7 +2463,7 @@ export async function printSupplierLedgerReport(
       <thead>
         <tr><th class="text-center">#</th><th>Date</th><th>Description</th><th>Ref #</th><th class="text-right">Bill (+)</th><th class="text-right">Paid (-)</th><th class="text-right">Payable</th></tr>
       </thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows || '<tr><td colspan="7" class="text-center">No transactions recorded</td></tr>'}</tbody>
       <tfoot>
         <tr>
           <td colspan="4" class="text-right">TOTALS</td>
@@ -1875,6 +2473,9 @@ export async function printSupplierLedgerReport(
         </tr>
       </tfoot>
     </table>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
   return printHtmlDocument(buildPrintableHtmlDocument(body, { paperSize: 'a4', title: `Supplier Ledger - ${supplier.name}` }));
 }
@@ -1898,21 +2499,140 @@ export async function printAllSuppliersSummary(
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">ALL SUPPLIERS PAYABLES REPORT</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, 'ALL SUPPLIERS PAYABLES REPORT', 'a4')}
     <table>
       <thead>
         <tr><th class="text-center">#</th><th>Supplier Name</th><th>Phone</th><th>City</th><th class="text-right">Net Payable</th></tr>
       </thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows || '<tr><td colspan="5" class="text-center">No suppliers found</td></tr>'}</tbody>
       <tfoot>
         <tr><td colspan="4" class="text-right">TOTAL PAYABLE BALANCE</td><td class="text-right num">${formatRs(total)}</td></tr>
       </tfoot>
     </table>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
   return printHtmlDocument(buildPrintableHtmlDocument(body, { paperSize: 'a4', title: 'All Suppliers Report' }));
+}
+
+// ============================================================================
+// 5B. BANK LEDGER & MOBILE WALLET LEDGER REPORT
+// ============================================================================
+export interface AccountLedgerPrintParams {
+  ledgerType: 'bank' | 'wallet';
+  accountName: string;
+  accountDetails?: string;
+  dateFilterLabel?: string;
+  openingBalance: number;
+  totalReceived: number;
+  totalPaid: number;
+  transferIn: number;
+  transferOut: number;
+  closingBalance: number;
+  entries: Array<{
+    date: string;
+    time?: string;
+    details: string;
+    category?: string;
+    direction: 'in' | 'out';
+    amount: number;
+    runningBalance?: number;
+  }>;
+  branding?: StoreBranding;
+}
+
+export async function printAccountLedgerReport(
+  params: AccountLedgerPrintParams
+): Promise<PrintExecutionResult> {
+  const docBadge =
+    params.ledgerType === 'bank'
+      ? `BANK LEDGER STATEMENT (${params.accountName.toUpperCase()})`
+      : `MOBILE WALLET LEDGER STATEMENT (${params.accountName.toUpperCase()})`;
+
+  const rowsHtml = params.entries.length
+    ? params.entries
+        .map((e, idx) => {
+          const rec = e.direction === 'in' ? formatRs(e.amount) : '—';
+          const paid = e.direction === 'out' ? formatRs(e.amount) : '—';
+          const bal =
+            e.runningBalance !== undefined ? formatRs(e.runningBalance) : '—';
+          return `
+            <tr>
+              <td class="text-center">${idx + 1}</td>
+              <td class="num">${escapeHtml(e.date)}${e.time ? `<div class="item-code">${escapeHtml(e.time)}</div>` : ''}</td>
+              <td><strong>${escapeHtml(e.details)}</strong>${e.category ? `<div class="item-code">${escapeHtml(e.category)}</div>` : ''}</td>
+              <td class="text-right num">${rec}</td>
+              <td class="text-right num">${paid}</td>
+              <td class="text-right num"><strong>${bal}</strong></td>
+            </tr>`;
+        })
+        .join('')
+    : `<tr><td colspan="6" class="text-center">No ledger entries in selected period</td></tr>`;
+
+  const subtitleParts = [
+    params.accountDetails || '',
+    params.dateFilterLabel || 'Complete History',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const body = `
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(params.branding, docBadge, 'a4', undefined, subtitleParts)}
+    <div class="meta-grid avoid-break">
+      <div><div class="meta-label">Opening Balance</div><div class="meta-value num">${formatRs(params.openingBalance)}</div></div>
+      <div><div class="meta-label">Total Received (+)</div><div class="meta-value num">${formatRs(params.totalReceived)}</div></div>
+      <div><div class="meta-label">Total Paid (−)</div><div class="meta-value num">${formatRs(params.totalPaid)}</div></div>
+      <div><div class="meta-label">Closing Balance</div><div class="meta-value num">${formatRs(params.closingBalance)}</div></div>
+    </div>
+    ${
+      params.transferIn > 0 || params.transferOut > 0
+        ? `<div class="summary-box avoid-break" style="margin-bottom:8px;">
+            <div class="summary-row"><span>Transfers / Deposits In (+):</span><span class="num">${formatRs(params.transferIn)}</span></div>
+            <div class="summary-row"><span>Cash Withdrawals / Transfers Out (−):</span><span class="num">${formatRs(params.transferOut)}</span></div>
+          </div>`
+        : ''
+    }
+    <table>
+      <thead>
+        <tr>
+          <th class="text-center">#</th>
+          <th>Date &amp; Time</th>
+          <th>Transaction Details</th>
+          <th class="text-right">Received / In (+)</th>
+          <th class="text-right">Paid / Out (−)</th>
+          <th class="text-right">Running Balance</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" class="text-right">TOTALS (${params.entries.length} Entries)</td>
+          <td class="text-right num">${formatRs(params.totalReceived)}</td>
+          <td class="text-right num">${formatRs(params.totalPaid)}</td>
+          <td class="text-right num">${formatRs(params.closingBalance)}</td>
+        </tr>
+      </tfoot>
+    </table>
+    <div class="summary-box avoid-break">
+      <div class="summary-row grand-row">
+        <span>CLOSING ACCOUNT BALANCE (${escapeHtml(params.accountName)}):</span>
+        <span>${formatRs(params.closingBalance)}</span>
+      </div>
+    </div>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
+  `;
+
+  return printHtmlDocument(
+    buildPrintableHtmlDocument(body, {
+      paperSize: 'a4',
+      title: `${params.ledgerType === 'bank' ? 'Bank' : 'Mobile Wallet'} Ledger - ${params.accountName}`,
+    })
+  );
 }
 
 // ============================================================================
@@ -1983,10 +2703,8 @@ export async function printDailyHisabReport(
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">DAILY HISAB REGISTER — ${escapeHtml(monthLabel)}</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, `DAILY HISAB REGISTER — ${monthLabel}`, 'a4')}
     <table style="font-size:9px;">
       <thead>
         <tr>
@@ -1994,7 +2712,7 @@ export async function printDailyHisabReport(
           <th class="text-right">Opening Cash</th>
           <th class="text-right">Today Sale (+)</th>
           <th class="text-right">Credit Recovery (+)</th>
-          <th class="text-right">Bank Recovery (+)</th>
+          <th class="text-right">Bank Received (+)</th>
           <th class="text-right">Easypaisa Received (+)</th>
           <th class="text-right">Total Cash (=)</th>
           <th class="text-right">Purchase (−)</th>
@@ -2030,7 +2748,9 @@ export async function printDailyHisabReport(
         </tr>
       </tfoot>
     </table>
-    <div class="footer-note">WAQAS POS SOFTWARE · Printed ${new Date().toLocaleString('en-PK')}</div>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
 
   return printHtmlDocument(
@@ -2067,19 +2787,20 @@ export async function printExpenseReport(
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">EXPENSES REPORT (${escapeHtml(filterLabel)})</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, `EXPENSES REPORT (${filterLabel})`, 'a4')}
     <table>
       <thead>
         <tr><th class="text-center">#</th><th>Date</th><th>Category</th><th>Description</th><th>Paid To</th><th class="text-center">Method</th><th class="text-right">Amount</th></tr>
       </thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows || '<tr><td colspan="7" class="text-center">No expenses recorded</td></tr>'}</tbody>
       <tfoot>
         <tr><td colspan="6" class="text-right">TOTAL EXPENSES (${expenses.length} Entries)</td><td class="text-right num">${formatRs(total)}</td></tr>
       </tfoot>
     </table>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
   return printHtmlDocument(buildPrintableHtmlDocument(body, { paperSize: 'a4', title: 'Expense Report' }));
 }
@@ -2101,7 +2822,7 @@ export async function printStockReport(
       (p, i) => `
       <tr>
         <td class="text-center">${i + 1}</td>
-        <td><strong>${escapeHtml(p.name)}</strong>${p.barcode ? `<div style="font-size:9px;color:#64748b;">${escapeHtml(p.barcode)}</div>` : ''}</td>
+        <td><strong>${escapeHtml(p.name)}</strong>${p.barcode ? `<div class="item-code">${escapeHtml(p.barcode)}</div>` : ''}</td>
         <td>${escapeHtml(p.category)}</td>
         <td class="text-center num">${p.stock} ${escapeHtml(p.unit || 'Pcs')}</td>
         <td class="text-right num">${formatRs(p.costPrice)}</td>
@@ -2112,10 +2833,8 @@ export async function printStockReport(
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">STOCK INVENTORY REPORT (${escapeHtml(filterLabel)})</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, `STOCK INVENTORY REPORT (${filterLabel})`, 'a4')}
     <div class="meta-grid">
       <div><div class="meta-label">Total Products</div><div class="meta-value">${products.length}</div></div>
       <div><div class="meta-label">Total Stock Units</div><div class="meta-value">${totalQty.toLocaleString()}</div></div>
@@ -2124,13 +2843,16 @@ export async function printStockReport(
     </div>
     <table>
       <thead>
-        <tr><th class="text-center">#</th><th>Product & Barcode</th><th>Category</th><th class="text-center">Current Stock</th><th class="text-right">Cost Price</th><th class="text-right">Sale Price</th><th class="text-right">Stock Value</th></tr>
+        <tr><th class="text-center">#</th><th>Product &amp; Barcode</th><th>Category</th><th class="text-center">Current Stock</th><th class="text-right">Cost Price</th><th class="text-right">Sale Price</th><th class="text-right">Stock Value</th></tr>
       </thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows || '<tr><td colspan="7" class="text-center">No products in inventory</td></tr>'}</tbody>
       <tfoot>
         <tr><td colspan="3" class="text-right">TOTALS</td><td class="text-center num">${totalQty}</td><td></td><td></td><td class="text-right num">${formatRs(totalCostVal)}</td></tr>
       </tfoot>
     </table>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
   return printHtmlDocument(buildPrintableHtmlDocument(body, { paperSize: 'a4', title: 'Stock Valuation Report' }));
 }
@@ -2155,17 +2877,17 @@ export async function printProductList(
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">COMPLETE PRODUCT CATALOG LIST (${products.length} ITEMS)</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, `COMPLETE PRODUCT CATALOG LIST (${products.length} ITEMS)`, 'a4')}
     <table>
       <thead>
         <tr><th class="text-center">#</th><th>Barcode / SKU</th><th>Product Name</th><th>Category</th><th class="text-center">Unit</th><th class="text-right">Cost Rate</th><th class="text-right">Sale Rate</th></tr>
       </thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows || '<tr><td colspan="7" class="text-center">No products listed</td></tr>'}</tbody>
     </table>
-    <div class="footer-note">WAQAS POS SOFTWARE · Product Price Catalog · ${new Date().toLocaleDateString('en-GB')}</div>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      customMessage: `Product Price Catalog · ${new Date().toLocaleDateString('en-GB')}`,
+    })}
   `;
   return printHtmlDocument(buildPrintableHtmlDocument(body, { paperSize: 'a4', title: 'Product Catalog List' }));
 }
@@ -2210,17 +2932,17 @@ export async function printSalesProfitReport(
         <td style="font-family:monospace;">${escapeHtml(p.purchaseInvoiceNo)}</td>
         <td>${escapeHtml(p.purchaseDate)}</td>
         <td>${escapeHtml(p.supplierName)}</td>
+        <td class="text-center">${escapeHtml(p.paymentMethod.toUpperCase())}</td>
         <td class="text-right num">${formatRs(p.grandTotal)}</td>
+        <td class="text-right num">${formatRs(p.amountPaid)}</td>
         <td class="text-right num">${formatRs(p.remainingBalance)}</td>
       </tr>`
     )
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">${escapeHtml(params.reportTitle)} (${escapeHtml(params.dateLabel)})</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, `${params.reportTitle} (${params.dateLabel})`, 'a4')}
     <div class="meta-grid">
       <div><div class="meta-label">Total Sales</div><div class="meta-value">${formatRs(params.totalRevenue)}</div></div>
       <div><div class="meta-label">Purchase Spend</div><div class="meta-value">${formatRs(params.totalPurchaseSpend)}</div></div>
@@ -2228,20 +2950,20 @@ export async function printSalesProfitReport(
       <div><div class="meta-label">Net Profit</div><div class="meta-value">${formatRs(params.netProfit)}</div></div>
     </div>
 
-    <h3 style="margin:8px 0 4px;font-size:12px;color:#064e3b;">Sales Invoices (${params.transactions.length})</h3>
+    <div class="section-heading">Sales Invoices (${params.transactions.length})</div>
     <table>
       <thead>
-        <tr><th class="text-center">#</th><th>Invoice #</th><th>Date & Time</th><th>Customer</th><th class="text-center">Payment</th><th class="text-right">Grand Total</th></tr>
+        <tr><th class="text-center">#</th><th>Invoice #</th><th>Date &amp; Time</th><th>Customer</th><th class="text-center">Payment</th><th class="text-right">Grand Total</th></tr>
       </thead>
       <tbody>${saleRows || '<tr><td colspan="6" class="text-center">No sales in selected period</td></tr>'}</tbody>
     </table>
 
-    <h3 style="margin:12px 0 4px;font-size:12px;color:#064e3b;">Purchase Invoices (${params.purchases.length})</h3>
+    <div class="section-heading">Purchase Invoices (${params.purchases.length})</div>
     <table>
       <thead>
-        <tr><th class="text-center">#</th><th>Purchase Inv #</th><th>Date</th><th>Supplier</th><th class="text-right">Grand Total</th><th class="text-right">Payable</th></tr>
+        <tr><th class="text-center">#</th><th>Purchase Inv #</th><th>Date</th><th>Supplier</th><th class="text-center">Method</th><th class="text-right">Grand Total</th><th class="text-right">Paid</th><th class="text-right">Payable</th></tr>
       </thead>
-      <tbody>${purchaseRows || '<tr><td colspan="6" class="text-center">No purchases recorded</td></tr>'}</tbody>
+      <tbody>${purchaseRows || '<tr><td colspan="8" class="text-center">No purchases recorded</td></tr>'}</tbody>
     </table>
 
     <div class="summary-box avoid-break">
@@ -2250,6 +2972,9 @@ export async function printSalesProfitReport(
       <div class="summary-row"><span>Gross Profit:</span><span class="num">${formatRs(params.grossProfit)}</span></div>
       <div class="summary-row grand-row"><span>NET BUSINESS PROFIT:</span><span>${formatRs(params.netProfit)}</span></div>
     </div>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
 
   return printHtmlDocument(
@@ -2281,19 +3006,20 @@ export async function printStaffDirectoryReport(
     .join('');
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">STAFF DIRECTORY & PAYROLL SUMMARY</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, 'STAFF DIRECTORY & PAYROLL SUMMARY', 'a4')}
     <table>
       <thead>
         <tr><th class="text-center">#</th><th>EMP ID</th><th>Name</th><th>Role</th><th>Shift</th><th>Phone</th><th class="text-right">Monthly Salary</th></tr>
       </thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows || '<tr><td colspan="7" class="text-center">No staff records found</td></tr>'}</tbody>
       <tfoot>
         <tr><td colspan="6" class="text-right">TOTAL MONTHLY PAYROLL (${staffList.length} Staff)</td><td class="text-right num">${formatRs(totalPayroll)}</td></tr>
       </tfoot>
     </table>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
   return printHtmlDocument(buildPrintableHtmlDocument(body, { paperSize: 'a4', title: 'Staff Directory Report' }));
 }
@@ -2335,7 +3061,7 @@ export async function printStaffProfileReport(
           </tr>`
         )
         .join('')
-    : `<tr><td colspan="5" class="text-center" style="color:#64748b;">No salary payments recorded yet.</td></tr>`;
+    : `<tr><td colspan="5" class="text-center">No salary payments recorded yet.</td></tr>`;
 
   const attendance = staff.attendance || [];
   const presentCount = attendance.filter((a) => a.status === 'present').length;
@@ -2357,7 +3083,7 @@ export async function printStaffProfileReport(
           </tr>`
         )
         .join('')
-    : `<tr><td colspan="5" class="text-center" style="color:#64748b;">No attendance records logged yet.</td></tr>`;
+    : `<tr><td colspan="5" class="text-center">No attendance records logged yet.</td></tr>`;
 
   const safePhoto =
     typeof staff.photoUrl === 'string' &&
@@ -2366,28 +3092,26 @@ export async function printStaffProfileReport(
       : '';
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(branding?.storeName || 'WAQAS MART')}</h1>
-      <span class="doc-badge">INDIVIDUAL EMPLOYEE PROFILE & PAYROLL</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, 'INDIVIDUAL EMPLOYEE PROFILE & PAYROLL', 'a4')}
 
-    <div class="avoid-break" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;margin-bottom:10px;">
+    <div class="avoid-break" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;border:1.5px solid #000000;border-top:2.5px solid #b45309;border-radius:6px;background:#ffffff;margin-bottom:10px;">
       <div style="display:flex;align-items:center;gap:12px;">
         ${
           safePhoto
-            ? `<img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(staff.name)}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" />`
-            : `<div style="width:58px;height:58px;border-radius:8px;background:#e2e8f0;color:#0f172a;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;">${escapeHtml(staff.name.slice(0, 2).toUpperCase())}</div>`
+            ? `<img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(staff.name)}" style="width:58px;height:58px;object-fit:cover;border-radius:8px;border:1.5px solid #b45309;" />`
+            : `<div style="width:58px;height:58px;border-radius:8px;background:#fffbeb;color:#000000;border:1.5px solid #b45309;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;">${escapeHtml(staff.name.slice(0, 2).toUpperCase())}</div>`
         }
         <div>
-          <div style="font-family:monospace;font-size:10px;font-weight:800;color:#0369a1;">${escapeHtml(staff.employeeId)} · ${escapeHtml(staff.accountStatus.toUpperCase())}</div>
-          <div style="font-size:16px;font-weight:900;color:#0f172a;">${escapeHtml(staff.name)}</div>
-          <div style="font-size:11px;color:#475569;">${escapeHtml(staff.role)} · ${escapeHtml(staff.department)} · ${escapeHtml(staff.shift)} Shift</div>
+          <div style="font-family:monospace;font-size:10px;font-weight:900;color:#78350f;">${escapeHtml(staff.employeeId)} · ${escapeHtml(staff.accountStatus.toUpperCase())}</div>
+          <div style="font-size:16px;font-weight:900;color:#000000;">${escapeHtml(staff.name)}</div>
+          <div style="font-size:11px;color:#000000;">${escapeHtml(staff.role)} · ${escapeHtml(staff.department)} · ${escapeHtml(staff.shift)} Shift</div>
         </div>
       </div>
       <div style="text-align:right;">
         <div class="meta-label">Monthly Base Salary</div>
-        <div style="font-size:16px;font-weight:900;color:#047857;" class="num">${formatRs(staff.salary)}</div>
-        <div style="font-size:10px;color:#64748b;">Joined: ${escapeHtml(staff.joiningDate || '—')}</div>
+        <div style="font-size:16px;font-weight:900;color:#000000;" class="num">${formatRs(staff.salary)}</div>
+        <div style="font-size:10px;color:#334155;">Joined: ${escapeHtml(staff.joiningDate || '—')}</div>
       </div>
     </div>
 
@@ -2398,11 +3122,11 @@ export async function printStaffProfileReport(
       <div><div class="meta-label">Total Salary Paid</div><div class="meta-value num">${formatRs(totalPaid)}</div></div>
     </div>
 
-    <div class="avoid-break" style="margin-bottom:10px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;">
-      <div style="font-size:10.5px;font-weight:800;color:#064e3b;text-transform:uppercase;margin-bottom:4px;">Module Access Permissions</div>
+    <div class="avoid-break" style="margin-bottom:10px;padding:8px 10px;border:1.5px solid #000000;border-left:4px solid #b45309;border-radius:5px;">
+      <div style="font-size:10.5px;font-weight:900;color:#000000;text-transform:uppercase;margin-bottom:4px;">Module Access Permissions</div>
       <div style="font-size:10.5px;margin-bottom:3px;"><strong>Allowed (${enabledModules.length}):</strong> ${escapeHtml(enabledModules.join(', ') || 'None')}</div>
-      <div style="font-size:10.5px;color:#475569;margin-bottom:3px;"><strong>Restricted (${restrictedModules.length}):</strong> ${escapeHtml(restrictedModules.join(', ') || 'None')}</div>
-      <div style="font-size:10px;color:#334155;">
+      <div style="font-size:10.5px;color:#334155;margin-bottom:3px;"><strong>Restricted (${restrictedModules.length}):</strong> ${escapeHtml(restrictedModules.join(', ') || 'None')}</div>
+      <div style="font-size:10px;color:#000000;">
         View Cost &amp; Profit: <strong>${perms.canViewCostAndProfit ? 'Yes' : 'No'}</strong> ·
         Edit Price: <strong>${perms.canEditPrice ? 'Yes' : 'No'}</strong> ·
         Apply Discounts: <strong>${perms.canGiveDiscount ? 'Yes' : 'No'}</strong> ·
@@ -2410,7 +3134,7 @@ export async function printStaffProfileReport(
       </div>
     </div>
 
-    <div class="avoid-break" style="margin-bottom:6px;font-size:10.5px;font-weight:800;color:#064e3b;text-transform:uppercase;">
+    <div class="section-heading avoid-break">
       Attendance Summary (Present: ${presentCount} · Absent: ${absentCount} · Leave: ${leaveCount} · Half Day: ${halfDayCount})
     </div>
     <table>
@@ -2420,7 +3144,7 @@ export async function printStaffProfileReport(
       <tbody>${attendanceRows}</tbody>
     </table>
 
-    <div class="avoid-break" style="margin-bottom:6px;font-size:10.5px;font-weight:800;color:#064e3b;text-transform:uppercase;">
+    <div class="section-heading avoid-break">
       Salary Payment History
     </div>
     <table>
@@ -2432,6 +3156,9 @@ export async function printStaffProfileReport(
         <tr><td colspan="4" class="text-right">TOTAL SALARY PAID (${payments.length} Payments)</td><td class="text-right num">${formatRs(totalPaid)}</td></tr>
       </tfoot>
     </table>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
 
   return printHtmlDocument(
@@ -2447,6 +3174,7 @@ export async function runTestPrint(
   branding?: StoreBranding
 ): Promise<PrintExecutionResult> {
   const paper = settings.defaultReceiptSize || '80mm';
+  const soft = getCachedSoftwareOwnerProfile();
   const storeName = branding?.storeName || 'WAQAS MART';
   const widthChars = paper === '58mm' ? 32 : 46;
   const ruler = Array.from({ length: widthChars }, (_, idx) => ((idx + 1) % 10)).join('');
@@ -2454,10 +3182,8 @@ export async function runTestPrint(
 
   const html = buildPrintableHtmlDocument(
     `
-    <div class="header-box">
-      <h1 class="store-title">${escapeHtml(storeName)}</h1>
-      <span class="doc-badge">THERMAL TEST PRINT (${escapeHtml(paper.toUpperCase())})</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml(paper)}
+    ${buildMartIdentitySubheaderHtml(branding, `THERMAL TEST PRINT (${paper.toUpperCase()})`, paper)}
     <div class="summary-box">
       <div class="summary-row"><span>Status:</span><strong>READY FOR PRINTING</strong></div>
       <div class="summary-row"><span>Printer Mode:</span><strong>${escapeHtml(settings.connectionType.toUpperCase())}</strong></div>
@@ -2465,15 +3191,20 @@ export async function runTestPrint(
       <div class="summary-row"><span>Paper Width:</span><strong>${escapeHtml(paper.toUpperCase())}</strong></div>
       <div class="summary-row"><span>Time:</span><strong>${new Date().toLocaleString('en-PK')}</strong></div>
     </div>
-    <div style="margin-top:6px;font-family:monospace;font-size:9px;text-align:center;word-break:break-all;">
+    <div style="margin-top:6px;font-family:monospace;font-size:9px;text-align:center;word-break:break-all;font-weight:900;">
       ${ruler}
     </div>
-    <div class="footer-note">WAQAS POS SOFTWARE · Alignment &amp; Width Check (${paper.toUpperCase()})</div>
+    ${buildUnifiedPrintFooterHtml(paper, {
+      customMessage: `Alignment & Width Check (${paper.toUpperCase()})`,
+    })}
     `,
     { paperSize: paper, title: 'WAQAS POS Test Print' }
   );
 
   const escLines = [
+    soft.softwareName,
+    `Software Owner: ${soft.ownerName}`,
+    `WhatsApp: ${soft.whatsappNumber} | Contact: ${soft.mobileNumber}`,
     storeName.toUpperCase(),
     `THERMAL TEST PRINT (${paper.toUpperCase()})`,
     divider,
@@ -2506,11 +3237,17 @@ export function buildSubscriptionReceiptHtml(
     : shop?.startDate || payment.paymentDate;
 
   const body = `
-    <div class="header-box">
-      <h1 class="store-title">WAQAS POS SOFTWARE</h1>
-      <div class="store-sub">Official Mart Subscription Payment Receipt · WhatsApp: 03228570782</div>
-      <span class="doc-badge">SUBSCRIPTION RECEIPT #${escapeHtml(payment.receiptNumber)}</span>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(
+      {
+        storeName: payment.shopName,
+        primaryName: payment.shopName,
+        accentName: 'MART',
+        subtitle: 'Official Mart Subscription Payment Receipt',
+      },
+      `SUBSCRIPTION RECEIPT #${payment.receiptNumber}`,
+      'a4'
+    )}
 
     <div class="meta-grid avoid-break">
       <div><div class="meta-label">Mart Name</div><div class="meta-value">${escapeHtml(payment.shopName)}</div></div>
@@ -2543,7 +3280,7 @@ export function buildSubscriptionReceiptHtml(
         </tr>
         <tr>
           <td><strong>Amount Paid</strong> (${escapeHtml(payment.paymentMethod)})</td>
-          <td class="text-right num" style="color:#047857;"><strong>${formatRs(payment.amountPaid)}</strong></td>
+          <td class="text-right num"><strong>${formatRs(payment.amountPaid)}</strong></td>
         </tr>
       </tbody>
       <tfoot>
@@ -2555,13 +3292,15 @@ export function buildSubscriptionReceiptHtml(
     </table>
 
     <div class="summary-box avoid-break">
-      <div class="summary-row"><span>Payment Status:</span><strong>${escapeHtml(payment.status.toUpperCase())}</strong></div>
+      <div class="summary-row"><span>Payment Status:</span><strong>${escapeHtml((payment.status || 'paid').toUpperCase())}</strong></div>
       <div class="summary-row"><span>Confirmed By:</span><strong>${escapeHtml(payment.confirmedBy || 'Master Admin')}</strong></div>
       ${payment.transactionReference ? `<div class="summary-row"><span>Reference #:</span><strong>${escapeHtml(payment.transactionReference)}</strong></div>` : ''}
       ${payment.notes ? `<div class="summary-row"><span>Notes:</span><span>${escapeHtml(payment.notes)}</span></div>` : ''}
     </div>
 
-    <div class="footer-note">Thank you for choosing WAQAS POS SOFTWARE · Keep this receipt for your records.</div>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      customMessage: 'Keep this official subscription receipt for your records.',
+    })}
   `;
 
   return buildPrintableHtmlDocument(body, {
@@ -2581,18 +3320,18 @@ function getAlertPrintBadgeStyle(status: string): string {
   switch (status) {
     case 'expired':
     case 'out_of_stock':
-      return 'background:#fee2e2;color:#991b1b;border:1px solid #fecaca;';
+      return 'background:#ffffff;color:#000000;border:1.5px solid #000000;';
     case 'urgent':
     case 'low_stock':
-      return 'background:#ffedd5;color:#9a3412;border:1px solid #fed7aa;';
+      return 'background:#fffbeb;color:#000000;border:1.5px solid #b45309;';
     case 'expiring_soon':
     case 'running_low':
-      return 'background:#fef3c7;color:#92400e;border:1px solid #fde68a;';
+      return 'background:#fffbeb;color:#78350f;border:1px solid #b45309;';
     case 'safe':
     case 'adequate':
-      return 'background:#dcfce7;color:#166534;border:1px solid #bbf7d0;';
+      return 'background:#ffffff;color:#000000;border:1px solid #94a3b8;';
     default:
-      return 'background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;';
+      return 'background:#ffffff;color:#000000;border:1px solid #cbd5e1;';
   }
 }
 
@@ -2601,18 +3340,9 @@ function buildAlertStoreHeaderHtml(
   reportTitle: string,
   subtitle: string
 ): string {
-  const storeName = branding?.storeName || 'WAQAS POS SOFTWARE';
-  const brandExtra = branding as (StoreBranding & { address?: string; phone?: string }) | undefined;
-  const subParts = [brandExtra?.address || brandExtra?.subtitle, brandExtra?.phone ? `Tel: ${brandExtra.phone}` : '']
-    .filter(Boolean)
-    .join(' · ');
   return `
-    <div class="doc-header">
-      <div class="doc-title">${escapeHtml(storeName)}</div>
-      ${subParts ? `<div class="doc-sub">${escapeHtml(subParts)}</div>` : ''}
-      <div class="doc-badge">${escapeHtml(reportTitle)}</div>
-      <div class="doc-sub" style="margin-top:4px;">${escapeHtml(subtitle)}</div>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(branding, reportTitle, 'a4', undefined, subtitle)}
   `;
 }
 
@@ -2634,13 +3364,13 @@ export async function printItemExpiryReport(params: {
 
   const rowHtml =
     rows.length === 0
-      ? `<tr><td colspan="12" class="text-center" style="padding:18px;color:#64748b;">No matching expiry batches found.</td></tr>`
+      ? `<tr><td colspan="12" class="text-center" style="padding:18px;">No matching expiry batches found.</td></tr>`
       : rows
           .map(
             (r, idx) => `
           <tr>
             <td class="text-center num">${idx + 1}</td>
-            <td><strong>${escapeHtml(r.productName)}</strong><div style="font-size:9.5px;color:#64748b;">${escapeHtml(r.category)}${r.sku ? ` · SKU: ${escapeHtml(r.sku)}` : ''}</div></td>
+            <td><strong>${escapeHtml(r.productName)}</strong><div class="item-code">${escapeHtml(r.category)}${r.sku ? ` · SKU: ${escapeHtml(r.sku)}` : ''}</div></td>
             <td class="num">${escapeHtml(r.barcode || '-')}</td>
             <td class="num">${escapeHtml(r.batchNumber)}</td>
             <td class="text-right num">${Number(r.availableQty || 0)} ${escapeHtml(r.unit || '')}</td>
@@ -2650,7 +3380,7 @@ export async function printItemExpiryReport(params: {
             <td class="text-right num">${canViewCost && r.purchasePrice !== null ? formatRs(r.purchasePrice) : 'Restricted'}</td>
             <td class="text-right num">${canViewCost && r.totalStockValue !== null ? formatRs(r.totalStockValue) : 'Restricted'}</td>
             <td>${escapeHtml(r.supplierName || '-')}</td>
-            <td><span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:9.5px;font-weight:700;${getAlertPrintBadgeStyle(r.expiryStatus)}">${escapeHtml(r.expiryStatusLabel)}</span></td>
+            <td><span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:9.5px;font-weight:800;${getAlertPrintBadgeStyle(r.expiryStatus)}">${escapeHtml(r.expiryStatusLabel)}</span></td>
           </tr>`
           )
           .join('');
@@ -2695,7 +3425,9 @@ export async function printItemExpiryReport(params: {
         </tr>
       </tfoot>
     </table>
-    <div class="footer-note">WAQAS POS SOFTWARE · Read-only expiry audit report. Quantities and accounting records are preserved.</div>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      customMessage: 'Read-only expiry audit report. Quantities and accounting records are preserved.',
+    })}
   `;
 
   return printHtmlDocument(
@@ -2732,13 +3464,13 @@ export async function printLowStockReport(params: {
 
   const rowHtml =
     rows.length === 0
-      ? `<tr><td colspan="12" class="text-center" style="padding:18px;color:#64748b;">No matching stock alert products found.</td></tr>`
+      ? `<tr><td colspan="12" class="text-center" style="padding:18px;">No matching stock alert products found.</td></tr>`
       : rows
           .map(
             (r, idx) => `
           <tr>
             <td class="text-center num">${idx + 1}</td>
-            <td><strong>${escapeHtml(r.productName)}</strong><div style="font-size:9.5px;color:#64748b;">${escapeHtml(r.category)}${r.sku ? ` · SKU: ${escapeHtml(r.sku)}` : ''}</div></td>
+            <td><strong>${escapeHtml(r.productName)}</strong><div class="item-code">${escapeHtml(r.category)}${r.sku ? ` · SKU: ${escapeHtml(r.sku)}` : ''}</div></td>
             <td class="num">${escapeHtml(r.barcode || '-')}</td>
             <td class="text-right num">${Number(r.currentStock || 0)} ${escapeHtml(r.unit || '')}</td>
             <td class="text-right num">${r.minStockLevel === null ? 'Not Set' : r.minStockLevel}</td>
@@ -2748,7 +3480,7 @@ export async function printLowStockReport(params: {
             <td class="text-right num">${canViewCost && r.totalStockValue !== null ? formatRs(r.totalStockValue) : 'Restricted'}</td>
             <td>${escapeHtml(r.supplierName || '-')}</td>
             <td class="num">${escapeHtml(r.lastPurchaseDate || '-')}</td>
-            <td><span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:9.5px;font-weight:700;${getAlertPrintBadgeStyle(r.stockStatus)}">${escapeHtml(r.stockStatusLabel)}</span></td>
+            <td><span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:9.5px;font-weight:800;${getAlertPrintBadgeStyle(r.stockStatus)}">${escapeHtml(r.stockStatusLabel)}</span></td>
           </tr>`
           )
           .join('');
@@ -2795,7 +3527,9 @@ export async function printLowStockReport(params: {
         </tr>
       </tfoot>
     </table>
-    <div class="footer-note">WAQAS POS SOFTWARE · Read-only stock threshold report.</div>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      customMessage: 'Read-only stock threshold report.',
+    })}
   `;
 
   return printHtmlDocument(
@@ -2824,13 +3558,13 @@ export async function printCompleteInventoryAlertReport(params: {
 
   const rowHtml =
     rows.length === 0
-      ? `<tr><td colspan="13" class="text-center" style="padding:18px;color:#64748b;">No matching inventory alerts found.</td></tr>`
+      ? `<tr><td colspan="13" class="text-center" style="padding:18px;">No matching inventory alerts found.</td></tr>`
       : rows
           .map(
             (r, idx) => `
           <tr>
             <td class="text-center num">${idx + 1}</td>
-            <td><strong>${escapeHtml(r.productName)}</strong><div style="font-size:9.5px;color:#64748b;">${escapeHtml(r.category)}${r.barcode ? ` · ${escapeHtml(r.barcode)}` : ''}</div></td>
+            <td><strong>${escapeHtml(r.productName)}</strong><div class="item-code">${escapeHtml(r.category)}${r.barcode ? ` · ${escapeHtml(r.barcode)}` : ''}</div></td>
             <td class="num">${escapeHtml(r.batchNumber || '-')}</td>
             <td class="text-right num">${r.batchQty !== null ? r.batchQty : '-'}</td>
             <td class="text-right num">${Number(r.currentStock || 0)} ${escapeHtml(r.unit || '')}</td>
@@ -2840,8 +3574,8 @@ export async function printCompleteInventoryAlertReport(params: {
             <td class="text-right num">${canViewCost && r.purchasePrice !== null ? formatRs(r.purchasePrice) : 'Restricted'}</td>
             <td class="text-right num">${canViewCost && r.totalStockValue !== null ? formatRs(r.totalStockValue) : 'Restricted'}</td>
             <td>${escapeHtml(r.supplierName || '-')}</td>
-            <td><span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:700;${getAlertPrintBadgeStyle(r.expiryStatus)}">${escapeHtml(r.expiryStatusLabel)}</span></td>
-            <td><span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:700;${getAlertPrintBadgeStyle(r.stockStatus)}">${escapeHtml(r.stockStatusLabel)}</span>${r.hasDualAlert ? '<div style="font-size:8.5px;font-weight:800;color:#7c2d12;margin-top:2px;">DUAL ALERT</div>' : ''}</td>
+            <td><span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:800;${getAlertPrintBadgeStyle(r.expiryStatus)}">${escapeHtml(r.expiryStatusLabel)}</span></td>
+            <td><span style="display:inline-block;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:800;${getAlertPrintBadgeStyle(r.stockStatus)}">${escapeHtml(r.stockStatusLabel)}</span>${r.hasDualAlert ? '<div style="font-size:8.5px;font-weight:900;color:#78350f;margin-top:2px;">DUAL ALERT</div>' : ''}</td>
           </tr>`
           )
           .join('');
@@ -2885,7 +3619,9 @@ export async function printCompleteInventoryAlertReport(params: {
         </tr>
       </tfoot>
     </table>
-    <div class="footer-note">WAQAS POS SOFTWARE · Unified Expiry & Low Stock audit report.</div>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      customMessage: 'Unified Expiry & Low Stock audit report.',
+    })}
   `;
 
   return printHtmlDocument(
@@ -2919,8 +3655,6 @@ export async function printDetailsDailyHisabReport(
     accountOrder,
     allDaysCredit,
   } = computed;
-  const storeTitle = escapeHtml(branding?.storeName || 'WAQAS MART');
-  const subtitle = escapeHtml(branding?.subtitle || 'Better Shop Better Business');
   const easypaisaLabel = accountsSummary['easypaisa']?.account.name || 'Mobile Wallet';
   const bankLabel = accountsSummary['bank']?.account.name || 'Bank';
 
@@ -2937,21 +3671,18 @@ export async function printDetailsDailyHisabReport(
     [10, 'Bank Paid (−)', hisab.bankPaid, `${bankLabel} · Bal: Rs. ${hisab.bankBalance.toLocaleString()}`],
     [11, 'Expenses (−)', hisab.cashExpenses, hisab.accountExpenses > 0 ? `Total incl. Accts: ${hisab.expensesTotal.toLocaleString()}` : undefined],
     [12, 'Kitchen (−)', hisab.kitchen],
-    [13, 'Re Cash (=)', hisab.reCash, `Total Cash − Pur − Credit − Easypaisa Paid − Bank Paid − Exp − Kitchen`],
+    [13, 'Re Cash (=)', hisab.reCash, 'Total Cash − Pur − Credit − Easypaisa Paid − Bank Paid − Exp − Kitchen'],
     [14, 'P Cash', hisab.pCash, hisab.hasPCashEntered ? 'Carried Forward to Next Day Opening Cash' : 'Not Entered Yet'],
     [15, 'Extra (=)', hisab.extra, hisab.hasPCashEntered ? 'P Cash − Re Cash' : 'Pending P Cash'],
   ];
+
+  const cardStyle = 'border:1.5px solid #000000;border-top:3px solid #b45309;border-radius:6px;overflow:hidden;break-inside:avoid;background:#ffffff;';
+  const cardHeadStyle = 'background:#fffbeb;color:#000000;border-bottom:2px solid #b45309;padding:6px 10px;font-weight:900;font-size:11px;display:flex;justify-content:space-between;align-items:center;';
 
   const accountSectionsHtml = accountOrder
     .map((id) => accountsSummary[id])
     .filter(Boolean)
     .map((acct) => {
-      const borderColor =
-        acct.account.kind === 'easypaisa'
-          ? '#0d9488'
-          : acct.account.kind === 'bank'
-          ? '#1e3a8a'
-          : '#475569';
       const sectionPrefix = acct.account.kind === 'easypaisa' ? '6. ' : acct.account.kind === 'bank' ? '7. ' : '';
       const rowsHtml =
         acct.rows.length > 0
@@ -2965,13 +3696,13 @@ export async function printDetailsDailyHisabReport(
               </tr>`
               )
               .join('')
-          : `<tr><td colspan="3" style="text-align:center;color:#64748b;">No entries for this date</td></tr>`;
+          : `<tr><td colspan="3" style="text-align:center;">No entries for this date</td></tr>`;
 
       return `
-        <div style="border:2px solid ${borderColor};border-radius:8px;overflow:hidden;margin-bottom:10px;break-inside:avoid;">
-          <div style="background:${borderColor};color:#fff;padding:6px 10px;font-weight:800;display:flex;justify-content:space-between;font-size:11px;">
+        <div style="${cardStyle}margin-bottom:10px;">
+          <div style="${cardHeadStyle}">
             <span>${sectionPrefix}${escapeHtml(acct.account.name)} Details</span>
-            <span>Open: Rs. ${acct.openingBalance.toLocaleString()} | Rec: ${acct.operatingReceived.toLocaleString()} | Paid: ${acct.operatingPaid.toLocaleString()} | Tr In: ${acct.transferIn.toLocaleString()} | Tr Out: ${acct.transferOut.toLocaleString()} | Bal: Rs. ${acct.currentBalance.toLocaleString()}</span>
+            <span style="font-size:10px;">Open: Rs. ${acct.openingBalance.toLocaleString()} | Rec: ${acct.operatingReceived.toLocaleString()} | Paid: ${acct.operatingPaid.toLocaleString()} | Tr In: ${acct.transferIn.toLocaleString()} | Tr Out: ${acct.transferOut.toLocaleString()} | Bal: Rs. ${acct.currentBalance.toLocaleString()}</span>
           </div>
           <table style="margin:0;">
             <thead>
@@ -2997,8 +3728,8 @@ export async function printDetailsDailyHisabReport(
 
   const recoveryDetailHtml = `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-      <div style="border:2px solid #1d4ed8;border-radius:8px;overflow:hidden;break-inside:avoid;">
-        <div style="background:#1d4ed8;color:#fff;padding:6px 10px;font-weight:800;font-size:11px;display:flex;justify-content:space-between;">
+      <div style="${cardStyle}">
+        <div style="${cardHeadStyle}">
           <span>Bank Received (+) Details (${escapeHtml(bankLabel)} → Cash)</span>
           <span>Rs. ${hisab.bankRecovery.toLocaleString()}</span>
         </div>
@@ -3006,14 +3737,14 @@ export async function printDetailsDailyHisabReport(
           <tbody>
             ${
               bankCashReceivedItems.length > 0
-                ? bankCashReceivedItems.map((it) => `<tr><td>${escapeHtml(it.details)} <span style="font-size:9px;color:#475569;">(${escapeHtml(it.formattedDate)} · ${escapeHtml(it.formattedTime)})</span></td><td class="text-right num">${it.amount.toLocaleString()}</td></tr>`).join('')
-                : `<tr><td colspan="2" style="text-align:center;color:#64748b;">No bank withdrawal to cash</td></tr>`
+                ? bankCashReceivedItems.map((it) => `<tr><td>${escapeHtml(it.details)} <span class="item-code">(${escapeHtml(it.formattedDate)} · ${escapeHtml(it.formattedTime)})</span></td><td class="text-right num">${it.amount.toLocaleString()}</td></tr>`).join('')
+                : `<tr><td colspan="2" style="text-align:center;">No bank withdrawal to cash</td></tr>`
             }
           </tbody>
         </table>
       </div>
-      <div style="border:2px solid #0d9488;border-radius:8px;overflow:hidden;break-inside:avoid;">
-        <div style="background:#0d9488;color:#fff;padding:6px 10px;font-weight:800;font-size:11px;display:flex;justify-content:space-between;">
+      <div style="${cardStyle}">
+        <div style="${cardHeadStyle}">
           <span>Easypaisa Received (+) Details (${escapeHtml(easypaisaLabel)} → Cash)</span>
           <span>Rs. ${hisab.easypaisaReceived.toLocaleString()}</span>
         </div>
@@ -3021,8 +3752,8 @@ export async function printDetailsDailyHisabReport(
           <tbody>
             ${
               easypaisaCashReceivedItems.length > 0
-                ? easypaisaCashReceivedItems.map((it) => `<tr><td>${escapeHtml(it.details)} <span style="font-size:9px;color:#475569;">(${escapeHtml(it.formattedDate)} · ${escapeHtml(it.formattedTime)})</span></td><td class="text-right num">${it.amount.toLocaleString()}</td></tr>`).join('')
-                : `<tr><td colspan="2" style="text-align:center;color:#64748b;">No wallet withdrawal to cash</td></tr>`
+                ? easypaisaCashReceivedItems.map((it) => `<tr><td>${escapeHtml(it.details)} <span class="item-code">(${escapeHtml(it.formattedDate)} · ${escapeHtml(it.formattedTime)})</span></td><td class="text-right num">${it.amount.toLocaleString()}</td></tr>`).join('')
+                : `<tr><td colspan="2" style="text-align:center;">No wallet withdrawal to cash</td></tr>`
             }
           </tbody>
         </table>
@@ -3031,28 +3762,29 @@ export async function printDetailsDailyHisabReport(
   `;
 
   const body = `
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
-      <div>
-        <div style="font-size:20px;font-weight:900;color:#0f172a;">${storeTitle} — <span style="color:#047857;">${subtitle}</span></div>
-        <div style="font-size:11px;color:#475569;font-weight:700;">DETAILS DAILY HISAB REGISTER</div>
-      </div>
-      <div style="text-align:right;font-size:12px;font-weight:800;color:#0f172a;">
-        <div>Date: ${escapeHtml(computed.formattedDate)} (${escapeHtml(computed.dateIso)})</div>
-        <div>Day: ${escapeHtml(computed.dayName)}</div>
-      </div>
-    </div>
+    ${buildPermanentSoftwareOwnerHeaderHtml('a4')}
+    ${buildMartIdentitySubheaderHtml(
+      branding,
+      'DETAILS DAILY HISAB REGISTER',
+      'a4',
+      undefined,
+      `Date: ${computed.formattedDate} (${computed.dateIso}) · Day: ${computed.dayName}`
+    )}
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-      <div style="border:2px solid #b45309;border-radius:8px;overflow:hidden;break-inside:avoid;">
-        <div style="background:#11141b;color:#fcd34d;padding:6px 10px;font-weight:800;font-size:12px;">Daily Hisab (1–15)</div>
+      <div style="${cardStyle}">
+        <div style="${cardHeadStyle}">
+          <span>Daily Hisab Summary (1–15)</span>
+          <span>${escapeHtml(computed.dateIso)}</span>
+        </div>
         <table style="margin:0;">
           <tbody>
             ${hisabRows
               .map(
                 ([num, label, val, sub]) => `
               <tr>
-                <td style="width:28px;font-weight:800;">${num}.</td>
-                <td><strong>${escapeHtml(label)}</strong>${sub ? `<div style="font-size:9px;color:#475569;">${escapeHtml(sub)}</div>` : ''}</td>
+                <td style="width:28px;font-weight:900;">${num}.</td>
+                <td><strong>${escapeHtml(label)}</strong>${sub ? `<div class="item-code">${escapeHtml(sub)}</div>` : ''}</td>
                 <td class="text-right num"><strong>${val.toLocaleString()}</strong></td>
               </tr>`
               )
@@ -3061,8 +3793,8 @@ export async function printDetailsDailyHisabReport(
         </table>
       </div>
 
-      <div style="border:2px solid #2563eb;border-radius:8px;overflow:hidden;break-inside:avoid;">
-        <div style="background:#2563eb;color:#fff;padding:6px 10px;font-weight:800;font-size:12px;display:flex;justify-content:space-between;">
+      <div style="${cardStyle}">
+        <div style="${cardHeadStyle}">
           <span>2. Purchase Details</span>
           <span>Total: Rs. ${hisab.purchaseTotal.toLocaleString()}</span>
         </div>
@@ -3078,15 +3810,15 @@ export async function printDetailsDailyHisabReport(
                       (p) => `<tr><td>${escapeHtml(p.supplierName)}</td><td style="font-size:9px;">${escapeHtml(p.paymentLabel)}</td><td class="text-right num">${p.amount.toLocaleString()}</td></tr>`
                     )
                     .join('')
-                : `<tr><td colspan="3" style="text-align:center;color:#64748b;">No purchases for this date</td></tr>`
+                : `<tr><td colspan="3" style="text-align:center;">No purchases for this date</td></tr>`
             }
           </tbody>
         </table>
       </div>
     </div>
 
-    <div style="border:2px solid #047857;border-radius:8px;overflow:hidden;margin-bottom:10px;break-inside:avoid;">
-      <div style="background:#047857;color:#fff;padding:6px 10px;font-weight:800;font-size:12px;display:flex;justify-content:space-between;">
+    <div style="${cardStyle}margin-bottom:10px;">
+      <div style="${cardHeadStyle}">
         <span>1. Daily Sale Details (${saleDetailItems.length} Invoices)</span>
         <span>Auto Total: Rs. ${hisab.todaySaleAuto.toLocaleString()}</span>
       </div>
@@ -3102,15 +3834,15 @@ export async function printDetailsDailyHisabReport(
                     (s) => `<tr><td>#${escapeHtml(s.invoiceNumber)}</td><td>${escapeHtml(s.customerName)}</td><td style="font-size:9px;">${escapeHtml(s.description)}</td><td style="font-size:9px;">${escapeHtml(s.paymentLabel)}</td><td class="text-right num">${s.amount.toLocaleString()}</td></tr>`
                   )
                   .join('')
-              : `<tr><td colspan="5" style="text-align:center;color:#64748b;">No completed sales for this date</td></tr>`
+              : `<tr><td colspan="5" style="text-align:center;">No completed sales for this date</td></tr>`
           }
         </tbody>
       </table>
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
-      <div style="border:2px solid #ca8a04;border-radius:8px;overflow:hidden;break-inside:avoid;">
-        <div style="background:#eab308;color:#0f172a;padding:6px 10px;font-weight:800;font-size:12px;display:flex;justify-content:space-between;">
+      <div style="${cardStyle}">
+        <div style="${cardHeadStyle}">
           <span>3. Qarz / Credit Details</span>
           <span>Rs. ${hisab.creditTodayTotal.toLocaleString()}</span>
         </div>
@@ -3123,14 +3855,14 @@ export async function printDetailsDailyHisabReport(
                       (q) => `<tr><td>${escapeHtml(q.customerName)}</td><td class="text-right num">${q.amount.toLocaleString()}</td></tr>`
                     )
                     .join('')
-                : `<tr><td colspan="2" style="text-align:center;color:#64748b;">No credit given</td></tr>`
+                : `<tr><td colspan="2" style="text-align:center;">No credit given</td></tr>`
             }
           </tbody>
         </table>
       </div>
 
-      <div style="border:2px solid #7e22ce;border-radius:8px;overflow:hidden;break-inside:avoid;">
-        <div style="background:#7e22ce;color:#fff;padding:6px 10px;font-weight:800;font-size:12px;display:flex;justify-content:space-between;">
+      <div style="${cardStyle}">
+        <div style="${cardHeadStyle}">
           <span>4. Karaz Receive Details</span>
           <span>Rs. ${hisab.creditReceive.toLocaleString()}</span>
         </div>
@@ -3140,17 +3872,17 @@ export async function printDetailsDailyHisabReport(
               karazReceiveItems.length > 0
                 ? karazReceiveItems
                     .map(
-                      (k) => `<tr><td>${escapeHtml(k.customerName)} <span style="font-size:9px;color:#475569;">(${escapeHtml(k.receiveToAccountId)})</span></td><td class="text-right num">${k.amount.toLocaleString()}</td></tr>`
+                      (k) => `<tr><td>${escapeHtml(k.customerName)} <span class="item-code">(${escapeHtml(k.receiveToAccountId)})</span></td><td class="text-right num">${k.amount.toLocaleString()}</td></tr>`
                     )
                     .join('')
-                : `<tr><td colspan="2" style="text-align:center;color:#64748b;">No recovery</td></tr>`
+                : `<tr><td colspan="2" style="text-align:center;">No recovery</td></tr>`
             }
           </tbody>
         </table>
       </div>
 
-      <div style="border:2px solid #15803d;border-radius:8px;overflow:hidden;break-inside:avoid;">
-        <div style="background:#16a34a;color:#fff;padding:6px 10px;font-weight:800;font-size:12px;display:flex;justify-content:space-between;">
+      <div style="${cardStyle}">
+        <div style="${cardHeadStyle}">
           <span>5. Expenses Details</span>
           <span>Rs. ${hisab.expensesTotal.toLocaleString()}</span>
         </div>
@@ -3160,10 +3892,10 @@ export async function printDetailsDailyHisabReport(
               expenseItems.length > 0
                 ? expenseItems
                     .map(
-                      (ex) => `<tr><td>${escapeHtml(ex.name)} <span style="font-size:9px;color:#475569;">(${escapeHtml(ex.paidFromAccountId)})</span></td><td class="text-right num">${ex.amount.toLocaleString()}</td></tr>`
+                      (ex) => `<tr><td>${escapeHtml(ex.name)} <span class="item-code">(${escapeHtml(ex.paidFromAccountId)})</span></td><td class="text-right num">${ex.amount.toLocaleString()}</td></tr>`
                     )
                     .join('')
-                : `<tr><td colspan="2" style="text-align:center;color:#64748b;">No expenses</td></tr>`
+                : `<tr><td colspan="2" style="text-align:center;">No expenses</td></tr>`
             }
           </tbody>
         </table>
@@ -3175,8 +3907,8 @@ export async function printDetailsDailyHisabReport(
     ${accountSectionsHtml}
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-      <div style="border:2px solid #ea580c;border-radius:8px;overflow:hidden;break-inside:avoid;">
-        <div style="background:#ea580c;color:#fff;padding:6px 10px;font-weight:800;font-size:12px;display:flex;justify-content:space-between;">
+      <div style="${cardStyle}">
+        <div style="${cardHeadStyle}">
           <span>8. Kitchen Details</span>
           <span>Total: Rs. ${hisab.kitchen.toLocaleString()}</span>
         </div>
@@ -3189,14 +3921,14 @@ export async function printDetailsDailyHisabReport(
                       (ki) => `<tr><td>${escapeHtml(ki.details)}</td><td class="text-right num">${ki.amount.toLocaleString()}</td></tr>`
                     )
                     .join('')
-                : `<tr><td colspan="2" style="text-align:center;color:#64748b;">No kitchen entries</td></tr>`
+                : `<tr><td colspan="2" style="text-align:center;">No kitchen entries</td></tr>`
             }
           </tbody>
         </table>
       </div>
 
-      <div style="border:2px solid #4338ca;border-radius:8px;overflow:hidden;break-inside:avoid;">
-        <div style="background:#4338ca;color:#fff;padding:6px 10px;font-weight:800;font-size:12px;display:flex;justify-content:space-between;">
+      <div style="${cardStyle}">
+        <div style="${cardHeadStyle}">
           <span>9. Extra Details (P Cash − Re Cash)</span>
           <span>Rs. ${hisab.extra.toLocaleString()}</span>
         </div>
@@ -3220,11 +3952,15 @@ export async function printDetailsDailyHisabReport(
       </div>
     </div>
 
-    <div style="border:2px solid #0f172a;background:#f8fafc;border-radius:8px;padding:10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;break-inside:avoid;">
-      <span>REMAINING ALL DAYS CREDIT (Credit Given: Rs. ${allDaysCredit.totalCreditGivenAllDays.toLocaleString()} − Recovered: Rs. ${allDaysCredit.totalCreditRecoveredAllDays.toLocaleString()})</span>
-      <span style="font-size:16px;color:#b91c1c;">Rs. ${allDaysCredit.remainingAllDaysCredit.toLocaleString()}</span>
+    <div class="summary-box avoid-break">
+      <div class="summary-row grand-row">
+        <span>REMAINING ALL DAYS CREDIT (Given: Rs. ${allDaysCredit.totalCreditGivenAllDays.toLocaleString()} − Recovered: Rs. ${allDaysCredit.totalCreditRecoveredAllDays.toLocaleString()})</span>
+        <span>Rs. ${allDaysCredit.remainingAllDaysCredit.toLocaleString()}</span>
+      </div>
     </div>
-    <div class="footer-note">WAQAS POS SOFTWARE · Printed ${new Date().toLocaleString('en-PK')}</div>
+    ${buildUnifiedPrintFooterHtml('a4', {
+      extraLine: `Printed ${new Date().toLocaleString('en-PK')}`,
+    })}
   `;
 
   return printHtmlDocument(
@@ -3235,5 +3971,6 @@ export async function printDetailsDailyHisabReport(
     })
   );
 }
+
 
 

@@ -10,7 +10,7 @@ import http from 'http';
 import https from 'https';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { DEFAULT_STAFF_PERMISSIONS } from './src/types/pos.ts';
+import { DEFAULT_STAFF_PERMISSIONS, DEFAULT_PROTECTED_SOFTWARE_OWNER } from './src/types/pos.ts';
 import {
   CctvGatewayManager,
   decryptCctvSecret,
@@ -74,6 +74,7 @@ import type {
   DailyHisabRow,
   DetailsDailyHisabStore,
   ReceiptSettings,
+  ProtectedSoftwareOwnerBranding,
   AppLockStoredConfig,
   AppLockPublicConfig,
   AppLockTimeoutOption,
@@ -224,6 +225,7 @@ const SUBSCRIPTIONS_DB_FILE = path.join(DATA_DIR, 'subscriptions_db.json');
 const AUTH_DB_FILE = path.join(DATA_DIR, 'auth_db.json');
 const AUDIT_LOGS_FILE = path.join(DATA_DIR, 'audit_logs.json');
 const PAIRING_SESSIONS_FILE = path.join(DATA_DIR, 'pairing_sessions.json');
+const SOFTWARE_OWNER_DB_FILE = path.join(DATA_DIR, 'software_owner_db.json');
 const SUPER_ADMIN_POS_SHOP_ID = 'SHOP-SA-POS';
 
 // -------------------------------------------------------------
@@ -1218,6 +1220,7 @@ export interface StoreData {
   dailyHisab?: Record<string, Record<string, Partial<DailyHisabRow>>>;
   detailsDailyHisab?: DetailsDailyHisabStore;
   receiptSettings?: ReceiptSettings;
+  softwareOwnerProfile?: ProtectedSoftwareOwnerBranding;
   appLock?: AppLockStoredConfig;
   cctvCameras?: CctvCameraStored[];
   dvrConfig?: DvrNvrStoredConfig;
@@ -1598,6 +1601,104 @@ function setShopStore(shopId: string, data: StoreData, bumpVersion = true): Stor
   return persistShopStore(targetId, bumpVersion);
 }
 
+function normalizeSoftwareOwnerBranding(raw?: Partial<ProtectedSoftwareOwnerBranding> | null): ProtectedSoftwareOwnerBranding {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const cleanStr = (val: unknown, fallback: string, maxLen = 220): string => {
+    if (typeof val !== 'string') return fallback;
+    const trimmed = val.trim().slice(0, maxLen);
+    return trimmed || fallback;
+  };
+  const promoLines = Array.isArray(src.urduPromoLines)
+    ? src.urduPromoLines
+        .map((line) => (typeof line === 'string' ? line.trim().slice(0, 300) : ''))
+        .filter(Boolean)
+        .slice(0, 10)
+    : [];
+  return {
+    softwareName: cleanStr(src.softwareName, DEFAULT_PROTECTED_SOFTWARE_OWNER.softwareName, 120),
+    ownerName: cleanStr(src.ownerName, DEFAULT_PROTECTED_SOFTWARE_OWNER.ownerName, 120),
+    whatsappNumber: cleanStr(src.whatsappNumber, DEFAULT_PROTECTED_SOFTWARE_OWNER.whatsappNumber, 40),
+    mobileNumber: cleanStr(src.mobileNumber, DEFAULT_PROTECTED_SOFTWARE_OWNER.mobileNumber, 40),
+    highlightBadge: cleanStr(src.highlightBadge, DEFAULT_PROTECTED_SOFTWARE_OWNER.highlightBadge, 80),
+    urduTagline: cleanStr(src.urduTagline, DEFAULT_PROTECTED_SOFTWARE_OWNER.urduTagline, 240),
+    urduPromoLines: promoLines.length > 0 ? promoLines : [...DEFAULT_PROTECTED_SOFTWARE_OWNER.urduPromoLines],
+    martSubtitleDefault: cleanStr(src.martSubtitleDefault, DEFAULT_PROTECTED_SOFTWARE_OWNER.martSubtitleDefault, 160),
+    footerThankYouUrdu: cleanStr(src.footerThankYouUrdu, DEFAULT_PROTECTED_SOFTWARE_OWNER.footerThankYouUrdu, 160),
+    footerSloganUrdu: cleanStr(src.footerSloganUrdu, DEFAULT_PROTECTED_SOFTWARE_OWNER.footerSloganUrdu, 160),
+    isPermanentlyLocked: true,
+    updatedAt: typeof src.updatedAt === 'string' ? src.updatedAt : undefined,
+    updatedBy: typeof src.updatedBy === 'string' ? src.updatedBy : undefined,
+  };
+}
+
+function loadSoftwareOwnerBranding(): ProtectedSoftwareOwnerBranding {
+  try {
+    if (fs.existsSync(SOFTWARE_OWNER_DB_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(SOFTWARE_OWNER_DB_FILE, 'utf-8'));
+      return normalizeSoftwareOwnerBranding(parsed);
+    }
+  } catch (err) {
+    console.warn('Failed to parse software_owner_db.json, initializing defaults', err);
+  }
+  const initial = normalizeSoftwareOwnerBranding(DEFAULT_PROTECTED_SOFTWARE_OWNER);
+  try {
+    fs.writeFileSync(SOFTWARE_OWNER_DB_FILE, JSON.stringify(initial, null, 2));
+  } catch {}
+  return initial;
+}
+
+let softwareOwnerBranding: ProtectedSoftwareOwnerBranding = loadSoftwareOwnerBranding();
+
+function persistSoftwareOwnerBranding(next?: ProtectedSoftwareOwnerBranding): ProtectedSoftwareOwnerBranding {
+  if (next) {
+    softwareOwnerBranding = normalizeSoftwareOwnerBranding(next);
+  }
+  try {
+    const tmpFile = `${SOFTWARE_OWNER_DB_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(softwareOwnerBranding, null, 2));
+    fs.renameSync(tmpFile, SOFTWARE_OWNER_DB_FILE);
+  } catch (err) {
+    console.error('Error saving software_owner_db.json:', err);
+  }
+  if (isSharedKvEnabled) {
+    kvSetJson('waqas:software_owner_profile', softwareOwnerBranding).catch(() => {});
+  }
+  return softwareOwnerBranding;
+}
+
+function sanitizeMartReceiptSettingsInput(raw: any): any {
+  if (!raw || typeof raw !== 'object') return raw;
+  const {
+    softwareOwner: _ignored1,
+    softwareOwnerProfile: _ignored2,
+    softwareOwnerName: _ignored3,
+    softwareName: _ignored4,
+    isSoftwareOwnerLocked: _ignored5,
+    ...rest
+  } = raw;
+  const photoUrl = typeof rest.ownerPhotoUrl === 'string' ? rest.ownerPhotoUrl : '';
+  const isLegacyUnsplash = photoUrl.includes('images.unsplash.com/photo-1507003211169');
+  return {
+    ...rest,
+    ownerPhotoUrl: isLegacyUnsplash ? '' : photoUrl,
+    showOwnerPhoto: false,
+    primaryColor: '#000000',
+    accentColor: '#b45309',
+    headerBgColor: '#ffffff',
+  };
+}
+
+function sanitizeMartBrandingInput(raw: any): any {
+  if (!raw || typeof raw !== 'object') return raw;
+  const {
+    softwareOwner: _ignored1,
+    softwareOwnerProfile: _ignored2,
+    isSoftwareOwnerLocked: _ignored3,
+    ...rest
+  } = raw;
+  return rest;
+}
+
 function sanitizeStoreForClient(
   store: StoreData,
   role: UserRole,
@@ -1608,6 +1709,8 @@ function sanitizeStoreForClient(
     ...store,
     appLock: undefined,
     processedOpIds: undefined,
+    receiptSettings: store.receiptSettings ? sanitizeMartReceiptSettingsInput(store.receiptSettings) : store.receiptSettings,
+    softwareOwnerProfile: { ...softwareOwnerBranding, isPermanentlyLocked: true },
     cctvCameras: (store.cctvCameras || []).map((cam) => sanitizeCameraForClient(cam, DATA_DIR)),
     dvrConfig: sanitizeDvrConfigForClient(store.dvrConfig),
     cctvSettings: sanitizeCctvSettingsForClient(store.cctvSettings),
@@ -1930,11 +2033,18 @@ async function hydrateSharedKvIfConfigured(force = false): Promise<void> {
     lastKvHydrationAt = Date.now();
     try {
       await ensureSharedKvSessionSecret();
-      const [kvAuthRes, kvSubsRes, kvDevsRes] = await Promise.all([
+      const [kvAuthRes, kvSubsRes, kvDevsRes, kvSoftOwnerRes] = await Promise.all([
         kvGetResult<AuthDb>('waqas:auth_db'),
         kvGetResult<SubscriptionsData>('waqas:subscriptions_db'),
         kvGetResult<{ devices?: DeviceInfo[]; removed?: string[] }>('waqas:devices_db'),
+        kvGetResult<ProtectedSoftwareOwnerBranding>('waqas:software_owner_profile'),
       ]);
+
+      if (kvSoftOwnerRes.ok && kvSoftOwnerRes.found && kvSoftOwnerRes.value) {
+        softwareOwnerBranding = normalizeSoftwareOwnerBranding(kvSoftOwnerRes.value);
+      } else if (kvSoftOwnerRes.ok && !kvSoftOwnerRes.found) {
+        await kvSetJson('waqas:software_owner_profile', softwareOwnerBranding);
+      }
 
       const localTombstones = { ...(subscriptionsDb.deletedShopIds || {}) };
       if (kvSubsRes.ok && kvSubsRes.found && kvSubsRes.value && Array.isArray(kvSubsRes.value.shops)) {
@@ -2087,6 +2197,23 @@ function broadcastSyncEventToShop(shopId: string, event: SyncEvent) {
     try {
       const safeEvent = sanitizeSseEventForClient(event, client);
       client.res.write(`data: ${JSON.stringify(safeEvent)}\n\n`);
+    } catch {
+      sseClients.delete(client.id);
+    }
+  });
+}
+
+function broadcastSyncEventGlobal(event: SyncEvent) {
+  sseClients.forEach((client) => {
+    if (client.res.writableEnded || client.res.destroyed || client.res.writableLength > 512 * 1024) {
+      try {
+        client.res.end();
+      } catch {}
+      sseClients.delete(client.id);
+      return;
+    }
+    try {
+      client.res.write(`data: ${JSON.stringify(event)}\n\n`);
     } catch {
       sseClients.delete(client.id);
     }
@@ -5397,8 +5524,8 @@ export function createApiApp(): Application {
       }
 
       case 'sync_receipt_settings': {
-        if (payload) {
-          shopStore.receiptSettings = payload;
+        if (payload && typeof payload === 'object') {
+          shopStore.receiptSettings = sanitizeMartReceiptSettingsInput(payload);
           persistShopStore(targetShopId);
           broadcastSyncEventToShop(targetShopId, {
             type: 'receipt:updated',
@@ -5889,7 +6016,7 @@ export function createApiApp(): Application {
       }
 
       case 'update_branding': {
-        const branding: StoreBranding = payload;
+        const branding: StoreBranding = sanitizeMartBrandingInput(payload);
         if (branding) {
           shopStore.branding = branding;
           persistShopStore(targetShopId);
@@ -10000,6 +10127,81 @@ export function createApiApp(): Application {
     return res.json({ success: true, message: `Terminated ${revoked} other Super Admin session(s).` });
   }));
 
+  app.get('/api/software-owner-profile', asyncHandler(async (_req: Request, res: Response) => {
+    if (isSharedKvEnabled) {
+      await hydrateSharedKvIfConfigured(false);
+    }
+    return res.json({
+      success: true,
+      profile: { ...softwareOwnerBranding, isPermanentlyLocked: true },
+    });
+  }));
+
+  app.put('/api/super-admin/software-owner-profile', requireSuperAdmin, asyncHandler(async (req: Request, res: Response) => {
+    const superAdminSess = (req as any).superAdminSession as AuthSessionData;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const nextProfile = normalizeSoftwareOwnerBranding({
+      ...softwareOwnerBranding,
+      ...body,
+      isPermanentlyLocked: true,
+      updatedAt: new Date().toISOString(),
+      updatedBy: superAdminSess?.email || 'Super Admin',
+    });
+    persistSoftwareOwnerBranding(nextProfile);
+    recordAuditLog(
+      'SOFTWARE_OWNER_BRANDING_UPDATED',
+      superAdminSess?.email || 'super-admin',
+      'SUPER_ADMIN',
+      `Updated permanent Software Owner print branding (${nextProfile.softwareName} / ${nextProfile.ownerName}).`,
+      undefined,
+      req.ip
+    );
+    if (isSharedKvEnabled) {
+      await flushPendingKvWrites();
+    }
+    broadcastSyncEventGlobal({
+      type: 'software_owner:updated',
+      timestamp: Date.now(),
+      payload: softwareOwnerBranding,
+    });
+    return res.json({
+      success: true,
+      message: 'Permanent Software Owner print branding updated and synced across all POS terminals.',
+      profile: softwareOwnerBranding,
+    });
+  }));
+
+  app.post('/api/super-admin/software-owner-profile/reset', requireSuperAdmin, asyncHandler(async (req: Request, res: Response) => {
+    const superAdminSess = (req as any).superAdminSession as AuthSessionData;
+    const resetProfile = normalizeSoftwareOwnerBranding({
+      ...DEFAULT_PROTECTED_SOFTWARE_OWNER,
+      updatedAt: new Date().toISOString(),
+      updatedBy: superAdminSess?.email || 'Super Admin',
+    });
+    persistSoftwareOwnerBranding(resetProfile);
+    recordAuditLog(
+      'SOFTWARE_OWNER_BRANDING_RESET',
+      superAdminSess?.email || 'super-admin',
+      'SUPER_ADMIN',
+      'Restored official default WAQAS POS SOFTWARE owner print branding.',
+      undefined,
+      req.ip
+    );
+    if (isSharedKvEnabled) {
+      await flushPendingKvWrites();
+    }
+    broadcastSyncEventGlobal({
+      type: 'software_owner:updated',
+      timestamp: Date.now(),
+      payload: softwareOwnerBranding,
+    });
+    return res.json({
+      success: true,
+      message: 'Software Owner print branding restored to official defaults.',
+      profile: softwareOwnerBranding,
+    });
+  }));
+
   app.get('/api/settings/mart-owner', asyncHandler(async (req: Request, res: Response) => {
     const actor = await resolveShopActorAsync(req);
     if (!actor.ok) {
@@ -10023,10 +10225,13 @@ export function createApiApp(): Application {
           : '/assets/aistudio/female_owner_portrait.svg',
       },
       softwareOwner: {
-        name: 'Muhammad Waqas',
-        designation: 'WAQAS POS SOFTWARE',
-        whatsapp: '03228570782',
-        mobile: '03429634133',
+        name: softwareOwnerBranding.ownerName,
+        designation: softwareOwnerBranding.softwareName,
+        whatsapp: softwareOwnerBranding.whatsappNumber,
+        mobile: softwareOwnerBranding.mobileNumber,
+        highlightBadge: softwareOwnerBranding.highlightBadge,
+        urduTagline: softwareOwnerBranding.urduTagline,
+        urduPromoLines: softwareOwnerBranding.urduPromoLines,
         photoUrl: '/5c454cea45cc8c39a24b57a83fbbc5cf_0.webp',
         isPermanentlyLocked: true,
       },
@@ -10054,9 +10259,16 @@ export function createApiApp(): Application {
     broadcastSyncEventToShop(actor.shopId, {
       type: 'store:sync',
       timestamp: Date.now(),
-      payload: shopStore,
+      payload: sanitizeStoreForClient(shopStore, actor.role, actor.permissions),
     });
-    return res.json({ success: true, martOwner: shopStore.martOwner });
+    return res.json({
+      success: true,
+      martOwner: shopStore.martOwner,
+      softwareOwner: {
+        ...softwareOwnerBranding,
+        isPermanentlyLocked: true,
+      },
+    });
   }));
 
   app.get('/api/super-admin/backup/export', requireSuperAdmin, asyncHandler(async (_req: Request, res: Response) => {

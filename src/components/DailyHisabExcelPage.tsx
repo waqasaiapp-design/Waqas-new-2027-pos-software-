@@ -248,6 +248,50 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
   const [editingUnlockedDates, setEditingUnlockedDates] = useState<Record<string, boolean>>({});
 
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
+  const topScrollbarRef = useRef<HTMLDivElement | null>(null);
+  const scrollSyncSourceRef = useRef<'top' | 'main' | null>(null);
+  const scrollSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const syncTopToMain = () => {
+    if (scrollSyncSourceRef.current === 'main') return;
+    const topEl = topScrollbarRef.current;
+    const mainEl = tableScrollRef.current;
+    if (!topEl || !mainEl) return;
+    if (Math.abs(mainEl.scrollLeft - topEl.scrollLeft) < 1) return;
+    scrollSyncSourceRef.current = 'top';
+    mainEl.scrollLeft = topEl.scrollLeft;
+    if (scrollSyncTimerRef.current) clearTimeout(scrollSyncTimerRef.current);
+    scrollSyncTimerRef.current = setTimeout(() => {
+      scrollSyncSourceRef.current = null;
+    }, 90);
+  };
+
+  const syncMainToTop = () => {
+    if (scrollSyncSourceRef.current === 'top') return;
+    const topEl = topScrollbarRef.current;
+    const mainEl = tableScrollRef.current;
+    if (!topEl || !mainEl) return;
+    if (Math.abs(topEl.scrollLeft - mainEl.scrollLeft) < 1) return;
+    scrollSyncSourceRef.current = 'main';
+    topEl.scrollLeft = mainEl.scrollLeft;
+    if (scrollSyncTimerRef.current) clearTimeout(scrollSyncTimerRef.current);
+    scrollSyncTimerRef.current = setTimeout(() => {
+      scrollSyncSourceRef.current = null;
+    }, 90);
+  };
+
+  const scrollTableHorizontal = (delta: number) => {
+    const el = tableScrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  const handleHorizontalWheelScroll = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (e.shiftKey && Math.abs(e.deltaY) > 0) {
+      e.currentTarget.scrollLeft += e.deltaY;
+    }
+  };
 
   useEffect(() => {
     setIsEditingCardOpening(false);
@@ -260,6 +304,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
   useEffect(() => {
     return () => {
       if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      if (scrollSyncTimerRef.current) clearTimeout(scrollSyncTimerRef.current);
     };
   }, []);
 
@@ -975,27 +1020,27 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
         title="Daily Hisab"
         urduTitle="روزانہ حساب کھاتہ"
         subtitle={`Excel Cash Register · Separate ${walletName} & ${bankName} Tracking`}
-        icon={<FileSpreadsheet className="w-5 h-5 text-white" />}
+        icon={<FileSpreadsheet className="w-5 h-5 lg:w-6 lg:h-6 text-amber-300" />}
         storeName={storeTitle}
         onBackToHome={onBackToHome}
         badge={`${activeMonthName} ${selectedYear}`}
-        badgeColor="bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+        badgeColor="bg-amber-500/20 text-amber-300 border-amber-400/50"
         actions={
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {onNavigateToDetailsDailyHisab && (
               <button
                 type="button"
                 onClick={onNavigateToDetailsDailyHisab}
-                className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="px-2.5 py-1.5 lg:px-3.5 lg:py-2 bg-neutral-900 hover:bg-neutral-800 text-amber-300 border border-amber-500/40 font-bold rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <BookOpen className="w-3.5 h-3.5" />
+                <BookOpen className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
                 <span className="hidden sm:inline">Details Daily Hisab</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setIsPrintModalOpen(true)}
-              className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold rounded-xl text-xs cursor-pointer whitespace-nowrap"
+              className="px-2.5 py-1.5 lg:px-3.5 lg:py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold rounded-xl text-xs lg:text-sm cursor-pointer whitespace-nowrap"
             >
               Preview
             </button>
@@ -1003,27 +1048,27 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
               type="button"
               onClick={handlePrintDailyHisab}
               disabled={isPrinting}
-              className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap disabled:opacity-50"
+              className="px-2.5 py-1.5 lg:px-4 lg:py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
               <span>{isPrinting ? 'Printing...' : 'Print Register'}</span>
             </button>
             <button
               type="button"
               onClick={handleExportCSV}
-              className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold rounded-xl text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="px-2.5 py-1.5 lg:px-3.5 lg:py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold rounded-xl text-xs lg:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-400" />
+              <Download className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-amber-400" />
               <span className="hidden sm:inline">CSV Export</span>
             </button>
           </div>
         }
       />
 
-      <div className="flex-1 min-h-0 p-3 sm:p-4 lg:p-5 w-full space-y-4 overflow-y-auto">
+      <div className="flex-1 min-h-0 p-3 sm:p-4 lg:p-6 w-full max-w-[1920px] mx-auto space-y-4 lg:space-y-5 overflow-y-auto hisab-scrollbar-visible">
         {(saveSuccessMsg || printFeedback) && (
           <div
-            className={`px-4 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs font-bold ${
+            className={`px-4 py-2.5 lg:px-5 lg:py-3 rounded-xl border flex items-center justify-between gap-2 text-xs lg:text-sm font-bold ${
               printFeedback?.type === 'error'
                 ? 'bg-red-50 border-red-200 text-red-700'
                 : 'bg-emerald-50 border-emerald-200 text-emerald-800'
@@ -1051,24 +1096,24 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
         )}
 
         {/* MONTH / YEAR NAVIGATION & QUICK LINKS */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="bg-white border border-slate-200 lg:border-amber-300/70 rounded-2xl p-3 sm:p-4 lg:p-5 flex flex-wrap items-center justify-between gap-3 shadow-xs lg:shadow-sm">
+          <div className="flex flex-wrap items-center gap-2 lg:gap-2.5">
             <button
               type="button"
               onClick={handlePrevMonth}
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 cursor-pointer"
+              className="p-2 lg:h-11 lg:w-11 lg:flex lg:items-center lg:justify-center rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 cursor-pointer"
               title="Previous Month"
               aria-label="Previous Month"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4 lg:w-5 lg:h-5" />
             </button>
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-              <Calendar className="w-4 h-4 text-emerald-600" />
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 lg:px-3.5 lg:h-11">
+              <Calendar className="w-4 h-4 text-amber-600" />
               <select
                 aria-label="Select Month"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                className="bg-transparent text-slate-900 text-xs font-extrabold focus:outline-none cursor-pointer"
+                className="bg-transparent text-slate-900 text-xs lg:text-sm font-extrabold focus:outline-none cursor-pointer"
               >
                 {monthNames.map((name, idx) => (
                   <option key={name} value={idx + 1}>
@@ -1086,11 +1131,11 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
             <button
               type="button"
               onClick={handleNextMonth}
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 cursor-pointer"
+              className="p-2 lg:h-11 lg:w-11 lg:flex lg:items-center lg:justify-center rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 cursor-pointer"
               title="Next Month"
               aria-label="Next Month"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4 lg:w-5 lg:h-5" />
             </button>
             <button
               type="button"
@@ -1100,19 +1145,19 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                 setSelectedMonth(Number(now.slice(5, 7)));
                 setActiveDateIso(now);
               }}
-              className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"
+              className="px-3 py-2 lg:px-5 lg:h-11 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-amber-300 border border-amber-500/70 text-xs lg:text-sm font-black cursor-pointer"
             >
               Today
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs lg:text-sm">
             {onNavigateToBankWalletLedger && (
               <button
                 type="button"
                 data-testid="main-hisab-bank-wallet-ledger-btn"
                 onClick={onNavigateToBankWalletLedger}
-                className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-2 lg:px-4 lg:h-11 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Landmark className="w-4 h-4 text-blue-600" />
                 <span>Bank & Wallet Ledger</span>
@@ -1122,7 +1167,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToLedgers}
-                className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl font-bold cursor-pointer"
+                className="px-3 py-2 lg:px-4 lg:h-11 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl font-bold cursor-pointer"
               >
                 Customer Ledgers
               </button>
@@ -1131,7 +1176,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToSummary}
-                className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl font-bold flex items-center gap-1 cursor-pointer"
+                className="px-3 py-2 lg:px-4 lg:h-11 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <TrendingUp className="w-4 h-4 text-emerald-600" />
                 <span>Sale Summary</span>
@@ -1143,16 +1188,16 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
         {/* ACTIVE DAY SUMMARY CARDS + SEPARATE WALLET, BANK, BANK RECEIVED & EASYPAISA RECEIVED BAR */}
         <div
           data-testid="main-hisab-wallet-bank-bar"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4"
         >
           {/* 1. OPENING CASH CARD (WITH EDITING OPTION) */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="bg-white border border-slate-200 lg:border-amber-300/70 rounded-2xl p-3.5 lg:p-5 shadow-xs lg:shadow-sm flex flex-col justify-between">
             <div className="flex items-center justify-between gap-1.5">
               <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                <span className="text-[11px] lg:text-xs font-extrabold uppercase tracking-wider text-slate-600 block">
                   Opening Cash
                 </span>
-                <span className="text-[10px] font-semibold text-slate-400">
+                <span className="text-[10px] lg:text-xs font-semibold text-slate-400">
                   {activeRow?.date || ''} {activeRow?.isOpeningCashManual ? '· Edited' : '· Auto'}
                 </span>
               </div>
@@ -1166,9 +1211,9 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                       setIsEditingCardOpening((v) => !v);
                     }}
                     title="Edit Opening Cash"
-                    className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-2 py-1 lg:px-2.5 lg:py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] lg:text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
-                    <Edit3 className="w-3 h-3" />
+                    <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                     <span>Edit</span>
                   </button>
                 ) : (
@@ -1181,16 +1226,16 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                     type="button"
                     onClick={() => activeRow && handleResetOpeningCash(activeRow.dateIso)}
                     title="Reset Opening Cash to Auto"
-                    className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
+                    className="p-1 lg:p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
                   >
-                    <RotateCcw className="w-3 h-3" />
+                    <RotateCcw className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                   </button>
                 )}
               </div>
             </div>
 
             {isEditingCardOpening && canEditOpeningCash && activeDateEditable ? (
-              <form onSubmit={handleSaveCardOpeningCash} className="mt-2 flex items-center gap-1.5">
+              <form onSubmit={handleSaveCardOpeningCash} className="mt-2.5 flex items-center gap-1.5">
                 <input
                   type="number"
                   step="any"
@@ -1199,32 +1244,32 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                   data-testid="main-hisab-card-opening-input"
                   value={cardOpeningDraft}
                   onChange={(e) => setCardOpeningDraft(e.target.value)}
-                  className="w-full px-2 py-1 rounded-lg border border-amber-400 bg-amber-50/40 text-slate-900 font-mono font-bold text-xs text-right focus:outline-none"
+                  className="w-full px-2 py-1 lg:px-3 lg:h-10 rounded-lg border border-amber-400 bg-amber-50/40 text-slate-900 font-mono font-bold text-xs lg:text-sm text-right focus:outline-none"
                   autoFocus
                 />
                 <button
                   type="submit"
                   data-testid="main-hisab-card-opening-save"
-                  className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                  className="px-2 py-1 lg:px-3 lg:h-10 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] lg:text-xs font-bold cursor-pointer"
                 >
                   Save
                 </button>
               </form>
             ) : (
-              <div className="mt-2 text-lg font-black font-mono text-slate-900 tabular-nums">
+              <div className="mt-2.5 text-lg lg:text-2xl font-black font-mono text-slate-900 tabular-nums">
                 Rs. {fmtRs(activeRow?.openingCash || 0)}
               </div>
             )}
           </div>
 
           {/* 2. TODAY SALE CARD (WITH EDITING OPTION) */}
-          <div className="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="bg-white border border-emerald-200 rounded-2xl p-3.5 lg:p-5 shadow-xs lg:shadow-sm flex flex-col justify-between">
             <div className="flex items-center justify-between gap-1.5">
               <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 block">
+                <span className="text-[11px] lg:text-xs font-extrabold uppercase tracking-wider text-emerald-700 block">
                   Today Sale
                 </span>
-                <span className="text-[10px] font-semibold text-slate-400">
+                <span className="text-[10px] lg:text-xs font-semibold text-slate-400">
                   {activeRow?.date || ''} {activeSavedRow.isDailySaleManual ? '· Edited' : '· Auto POS'}
                 </span>
               </div>
@@ -1238,9 +1283,9 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                       setIsEditingCardSale((v) => !v);
                     }}
                     title="Edit Today Sale"
-                    className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-2 py-1 lg:px-2.5 lg:py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] lg:text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
-                    <Edit3 className="w-3 h-3" />
+                    <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                     <span>Edit</span>
                   </button>
                 ) : (
@@ -1253,16 +1298,16 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                     type="button"
                     onClick={() => activeRow && handleResetTodaySale(activeRow.dateIso)}
                     title="Reset Today Sale to Auto POS"
-                    className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
+                    className="p-1 lg:p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
                   >
-                    <RotateCcw className="w-3 h-3" />
+                    <RotateCcw className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                   </button>
                 )}
               </div>
             </div>
 
             {isEditingCardSale && activeDateEditable ? (
-              <form onSubmit={handleSaveCardTodaySale} className="mt-2 flex items-center gap-1.5">
+              <form onSubmit={handleSaveCardTodaySale} className="mt-2.5 flex items-center gap-1.5">
                 <input
                   type="number"
                   step="any"
@@ -1271,56 +1316,59 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                   data-testid="main-hisab-card-sale-input"
                   value={cardSaleDraft}
                   onChange={(e) => setCardSaleDraft(e.target.value)}
-                  className="w-full px-2 py-1 rounded-lg border border-emerald-500 bg-emerald-50/40 text-slate-900 font-mono font-bold text-xs text-right focus:outline-none"
+                  className="w-full px-2 py-1 lg:px-3 lg:h-10 rounded-lg border border-emerald-500 bg-emerald-50/40 text-slate-900 font-mono font-bold text-xs lg:text-sm text-right focus:outline-none"
                   autoFocus
                 />
                 <button
                   type="submit"
                   data-testid="main-hisab-card-sale-save"
-                  className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                  className="px-2 py-1 lg:px-3 lg:h-10 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] lg:text-xs font-bold cursor-pointer"
                 >
                   Save
                 </button>
               </form>
             ) : (
-              <div className="mt-2 text-lg font-black font-mono text-emerald-700 tabular-nums">
+              <div className="mt-2.5 text-lg lg:text-2xl font-black font-mono text-emerald-700 tabular-nums">
                 Rs. {fmtRs(activeRow?.dailySale || 0)}
               </div>
             )}
           </div>
 
           {/* 3. AUTOMATIC KITCHEN CARD */}
-          <div className="bg-white border border-orange-200 rounded-2xl p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="bg-white border border-orange-200 rounded-2xl p-3.5 lg:p-5 shadow-xs lg:shadow-sm flex flex-col justify-between">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-orange-700">
+              <span className="text-[11px] lg:text-xs font-extrabold uppercase tracking-wider text-orange-700">
                 Kitchen (−)
               </span>
-              <span className="text-[10px] font-bold text-orange-600 uppercase">Auto</span>
+              <span className="text-[10px] lg:text-xs font-bold text-orange-600 uppercase">Auto</span>
             </div>
-            <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <div className="mt-2 flex items-baseline justify-between gap-2">
               <span
                 data-testid="main-hisab-kitchen-value"
-                className="text-base font-black font-mono text-rose-600 tabular-nums"
+                className="text-base lg:text-2xl font-black font-mono text-rose-600 tabular-nums"
               >
                 − {fmtRs(activeRow?.dailyKitchen || 0)}
               </span>
-              <span className="text-[10px] text-slate-400 font-semibold">
+              <span className="text-[10px] lg:text-xs text-slate-400 font-semibold">
                 {activeRow?.date || ''}
               </span>
             </div>
           </div>
 
-          {/* 4. CLOSING / REMAINING CASH CARD */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xs flex flex-col justify-between text-white">
+          {/* 4. CLOSING / REMAINING CASH CARD (BLACK & GOLD) */}
+          <div
+            data-testid="main-hisab-closing-cash-card"
+            className="bg-neutral-950 border-2 border-amber-400/80 rounded-2xl p-3.5 lg:p-5 shadow-md flex flex-col justify-between text-white"
+          >
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+              <span className="text-[11px] lg:text-xs font-extrabold uppercase tracking-wider text-amber-300">
                 Closing Cash
               </span>
-              <span className="text-[10px] font-semibold text-slate-400">
+              <span className="text-[10px] lg:text-xs font-semibold text-amber-200/80">
                 {activeRow?.date || ''}
               </span>
             </div>
-            <div className="mt-2 text-lg font-black font-mono text-amber-300 tabular-nums">
+            <div className="mt-2.5 text-lg lg:text-2xl font-black font-mono text-amber-300 tabular-nums">
               Rs. {fmtRs(activeRow?.closingCash || 0)}
             </div>
           </div>
@@ -1328,14 +1376,14 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
           {/* 5. SEPARATE WALLET CARD (AUTOMATIC + EDITABLE NAME) */}
           <div
             data-testid="main-hisab-wallet-card"
-            className="bg-white border border-teal-200 rounded-2xl p-3.5 shadow-xs flex flex-col justify-between"
+            className="bg-white border border-teal-200 rounded-2xl p-3.5 lg:p-5 shadow-xs lg:shadow-sm flex flex-col justify-between"
           >
             <div className="flex items-center justify-between gap-1.5">
               <div className="flex items-center gap-1.5 min-w-0">
-                <Wallet className="w-4 h-4 text-teal-600 shrink-0" />
+                <Wallet className="w-4 h-4 lg:w-5 lg:h-5 text-teal-600 shrink-0" />
                 <span
                   data-testid="main-hisab-wallet-name"
-                  className="text-xs font-extrabold text-teal-900 truncate"
+                  className="text-xs lg:text-sm font-extrabold text-teal-900 truncate"
                 >
                   {walletName}
                 </span>
@@ -1347,23 +1395,23 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                     setRenameAccountTarget('wallet');
                   }}
                   title="Edit Wallet Name"
-                  className="p-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 cursor-pointer shrink-0"
+                  className="p-1 lg:p-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 cursor-pointer shrink-0"
                 >
-                  <Edit3 className="w-3 h-3" />
+                  <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                 </button>
               </div>
-              <span className="text-[10px] font-bold text-teal-600 uppercase">Auto</span>
+              <span className="text-[10px] lg:text-xs font-bold text-teal-600 uppercase">Auto</span>
             </div>
-            <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <div className="mt-2 flex items-baseline justify-between gap-2">
               <span
                 data-testid="main-hisab-wallet-value"
-                className="text-base font-black font-mono text-rose-600 tabular-nums"
+                className="text-base lg:text-xl font-black font-mono text-rose-600 tabular-nums"
               >
                 − {fmtRs(activeRow?.dailyWallet || 0)}
               </span>
               <span
                 data-testid="main-hisab-wallet-balance"
-                className="text-[11px] font-bold text-teal-800 tabular-nums"
+                className="text-[11px] lg:text-xs font-bold text-teal-800 tabular-nums"
               >
                 Balance: Rs. {fmtRs(activeWalletBal)}
               </span>
@@ -1373,14 +1421,14 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
           {/* 6. SEPARATE BANK CARD (AUTOMATIC + EDITABLE NAME) */}
           <div
             data-testid="main-hisab-bank-card"
-            className="bg-white border border-blue-200 rounded-2xl p-3.5 shadow-xs flex flex-col justify-between"
+            className="bg-white border border-blue-200 rounded-2xl p-3.5 lg:p-5 shadow-xs lg:shadow-sm flex flex-col justify-between"
           >
             <div className="flex items-center justify-between gap-1.5">
               <div className="flex items-center gap-1.5 min-w-0">
-                <Landmark className="w-4 h-4 text-blue-600 shrink-0" />
+                <Landmark className="w-4 h-4 lg:w-5 lg:h-5 text-blue-600 shrink-0" />
                 <span
                   data-testid="main-hisab-bank-name"
-                  className="text-xs font-extrabold text-blue-900 truncate"
+                  className="text-xs lg:text-sm font-extrabold text-blue-900 truncate"
                 >
                   {bankName}
                 </span>
@@ -1392,23 +1440,23 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                     setRenameAccountTarget('bank');
                   }}
                   title="Edit Bank Name"
-                  className="p-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer shrink-0"
+                  className="p-1 lg:p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 cursor-pointer shrink-0"
                 >
-                  <Edit3 className="w-3 h-3" />
+                  <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                 </button>
               </div>
-              <span className="text-[10px] font-bold text-blue-600 uppercase">Auto</span>
+              <span className="text-[10px] lg:text-xs font-bold text-blue-600 uppercase">Auto</span>
             </div>
-            <div className="mt-1.5 flex items-baseline justify-between gap-2">
+            <div className="mt-2 flex items-baseline justify-between gap-2">
               <span
                 data-testid="main-hisab-bank-value"
-                className="text-base font-black font-mono text-rose-600 tabular-nums"
+                className="text-base lg:text-xl font-black font-mono text-rose-600 tabular-nums"
               >
                 − {fmtRs(activeRow?.dailyBank || 0)}
               </span>
               <span
                 data-testid="main-hisab-bank-balance"
-                className="text-[11px] font-bold text-blue-800 tabular-nums"
+                className="text-[11px] lg:text-xs font-bold text-blue-800 tabular-nums"
               >
                 Balance: Rs. {fmtRs(activeBankBal)}
               </span>
@@ -1418,14 +1466,14 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
           {/* 7. BANK RECEIVED (WITHDRAWN FROM BANK -> PHYSICAL CASH) */}
           <div
             data-testid="main-hisab-bank-received-card"
-            className="bg-white border border-sky-200 rounded-2xl p-3.5 shadow-xs flex flex-col justify-between"
+            className="bg-white border border-sky-200 rounded-2xl p-3.5 lg:p-5 shadow-xs lg:shadow-sm flex flex-col justify-between"
           >
             <div className="flex items-center justify-between gap-1.5">
               <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-800 block">
+                <span className="text-[11px] lg:text-xs font-extrabold uppercase tracking-wider text-sky-800 block">
                   Bank Received
                 </span>
-                <span className="text-[10px] font-semibold text-slate-500">
+                <span className="text-[10px] lg:text-xs font-semibold text-slate-500">
                   {activeRow?.date || ''} · − {bankName} Bal · + Cash
                 </span>
               </div>
@@ -1438,9 +1486,9 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                     setIsEditingCardBankReceived((v) => !v);
                   }}
                   title="Edit Bank Received"
-                  className="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                  className="px-2 py-1 lg:px-2.5 lg:py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] lg:text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
                 >
-                  <Edit3 className="w-3 h-3" />
+                  <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                   <span>Edit</span>
                 </button>
               ) : (
@@ -1451,7 +1499,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
             </div>
 
             {isEditingCardBankReceived && activeDateEditable ? (
-              <form onSubmit={handleSaveCardBankReceived} className="mt-2 flex items-center gap-1.5">
+              <form onSubmit={handleSaveCardBankReceived} className="mt-2.5 flex items-center gap-1.5">
                 <input
                   type="number"
                   step="any"
@@ -1460,13 +1508,13 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                   data-testid="main-hisab-card-bank-received-input"
                   value={cardBankReceivedDraft}
                   onChange={(e) => setCardBankReceivedDraft(e.target.value)}
-                  className="w-full px-2 py-1 rounded-lg border border-sky-500 bg-sky-50/40 text-slate-900 font-mono font-bold text-xs text-right focus:outline-none"
+                  className="w-full px-2 py-1 lg:px-3 lg:h-10 rounded-lg border border-sky-500 bg-sky-50/40 text-slate-900 font-mono font-bold text-xs lg:text-sm text-right focus:outline-none"
                   autoFocus
                 />
                 <button
                   type="submit"
                   data-testid="main-hisab-card-bank-received-save"
-                  className="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer"
+                  className="px-2 py-1 lg:px-3 lg:h-10 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] lg:text-xs font-bold cursor-pointer"
                 >
                   Save
                 </button>
@@ -1474,7 +1522,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
             ) : (
               <div
                 data-testid="main-hisab-bank-received-value"
-                className="mt-2 text-lg font-black font-mono text-sky-700 tabular-nums"
+                className="mt-2.5 text-lg lg:text-2xl font-black font-mono text-sky-700 tabular-nums"
               >
                 Rs. {fmtRs(activeRow?.bankRecovery || 0)}
               </div>
@@ -1484,14 +1532,14 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
           {/* 8. EASYPAISA RECEIVED (WITHDRAWN FROM EASYPAISA -> PHYSICAL CASH) */}
           <div
             data-testid="main-hisab-easypaisa-received-card"
-            className="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-xs flex flex-col justify-between"
+            className="bg-white border border-emerald-200 rounded-2xl p-3.5 lg:p-5 shadow-xs lg:shadow-sm flex flex-col justify-between"
           >
             <div className="flex items-center justify-between gap-1.5">
               <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-teal-800 block">
+                <span className="text-[11px] lg:text-xs font-extrabold uppercase tracking-wider text-teal-800 block">
                   Easypaisa Received
                 </span>
-                <span className="text-[10px] font-semibold text-slate-500">
+                <span className="text-[10px] lg:text-xs font-semibold text-slate-500">
                   {activeRow?.date || ''} · − {walletName} Bal · + Cash
                 </span>
               </div>
@@ -1504,9 +1552,9 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                     setIsEditingCardEasypaisaReceived((v) => !v);
                   }}
                   title="Edit Easypaisa Received"
-                  className="px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                  className="px-2 py-1 lg:px-2.5 lg:py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[11px] lg:text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
                 >
-                  <Edit3 className="w-3 h-3" />
+                  <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                   <span>Edit</span>
                 </button>
               ) : (
@@ -1517,7 +1565,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
             </div>
 
             {isEditingCardEasypaisaReceived && activeDateEditable ? (
-              <form onSubmit={handleSaveCardEasypaisaReceived} className="mt-2 flex items-center gap-1.5">
+              <form onSubmit={handleSaveCardEasypaisaReceived} className="mt-2.5 flex items-center gap-1.5">
                 <input
                   type="number"
                   step="any"
@@ -1526,13 +1574,13 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                   data-testid="main-hisab-card-easypaisa-received-input"
                   value={cardEasypaisaReceivedDraft}
                   onChange={(e) => setCardEasypaisaReceivedDraft(e.target.value)}
-                  className="w-full px-2 py-1 rounded-lg border border-teal-500 bg-teal-50/40 text-slate-900 font-mono font-bold text-xs text-right focus:outline-none"
+                  className="w-full px-2 py-1 lg:px-3 lg:h-10 rounded-lg border border-teal-500 bg-teal-50/40 text-slate-900 font-mono font-bold text-xs lg:text-sm text-right focus:outline-none"
                   autoFocus
                 />
                 <button
                   type="submit"
                   data-testid="main-hisab-card-easypaisa-received-save"
-                  className="px-2 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold cursor-pointer"
+                  className="px-2 py-1 lg:px-3 lg:h-10 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] lg:text-xs font-bold cursor-pointer"
                 >
                   Save
                 </button>
@@ -1540,7 +1588,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
             ) : (
               <div
                 data-testid="main-hisab-easypaisa-received-value"
-                className="mt-2 text-lg font-black font-mono text-teal-700 tabular-nums"
+                className="mt-2.5 text-lg lg:text-2xl font-black font-mono text-teal-700 tabular-nums"
               >
                 Rs. {fmtRs(activeRow?.easypaisaReceived || 0)}
               </div>
@@ -1549,23 +1597,26 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
         </div>
 
         {/* ORIGINAL EXCEL MONTHLY REGISTER TABLE + SYNCED BANK RECEIVED & EASYPAISA RECEIVED */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-          <div className="px-4 py-2.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-              <h2 className="text-xs sm:text-sm font-black tracking-wide">
+        <div className="bg-white border border-slate-200 lg:border-2 lg:border-amber-400/60 rounded-2xl shadow-sm lg:shadow-md overflow-hidden">
+          <div
+            data-testid="main-hisab-sheet-banner"
+            className="px-4 py-2.5 lg:px-6 lg:py-4 bg-neutral-950 text-white border-b-2 border-amber-500/75 flex flex-wrap items-center justify-between gap-2 lg:gap-3"
+          >
+            <div className="flex flex-wrap items-center gap-2 lg:gap-3">
+              <FileSpreadsheet className="w-4 h-4 lg:w-5 lg:h-5 text-amber-400" />
+              <h2 className="text-xs sm:text-sm lg:text-lg font-black tracking-wide text-amber-300">
                 {activeMonthName} {selectedYear} — Daily Hisab Sheet
               </h2>
               {activeRow && (
                 <div className="flex flex-wrap items-center gap-1.5 ml-1">
-                  <span className="text-[11px] font-mono text-slate-300">
+                  <span className="text-[11px] lg:text-xs font-mono text-amber-100/80">
                     ({activeRow.date})
                   </span>
                   {activeDateSavedLocked && !activeDateEditingUnlocked ? (
                     <>
                       <span
                         data-testid="main-hisab-active-status"
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] lg:text-xs font-black"
                       >
                         <Lock className="w-3 h-3" /> Saved / Locked
                       </span>
@@ -1574,9 +1625,9 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                           type="button"
                           data-testid="main-hisab-active-edit-btn"
                           onClick={() => handleUnlockDayForEdit(activeRow.dateIso, activeRow.date)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 lg:px-3.5 lg:py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] lg:text-xs font-black cursor-pointer"
                         >
-                          <Edit3 className="w-3 h-3" /> Edit
+                          <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" /> Edit
                         </button>
                       )}
                     </>
@@ -1584,7 +1635,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                     <>
                       <span
                         data-testid="main-hisab-active-status"
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-black"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] lg:text-xs font-black"
                       >
                         <Unlock className="w-3 h-3" /> Editing
                       </span>
@@ -1592,9 +1643,9 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                         type="button"
                         data-testid="main-hisab-active-save-changes-btn"
                         onClick={() => handleSaveOrCommitDayRecord(activeRow, 'save_changes')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-[11px] font-black cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 lg:px-3.5 lg:py-1.5 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-[11px] lg:text-xs font-black cursor-pointer"
                       >
-                        <Save className="w-3 h-3" /> Save Changes
+                        <Save className="w-3 h-3 lg:w-3.5 lg:h-3.5" /> Save Changes
                       </button>
                     </>
                   ) : (
@@ -1602,69 +1653,112 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                       type="button"
                       data-testid="main-hisab-active-save-btn"
                       onClick={() => handleSaveOrCommitDayRecord(activeRow, 'save')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 lg:px-3.5 lg:py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] lg:text-xs font-black cursor-pointer"
                     >
-                      <Save className="w-3 h-3" /> Save Day
+                      <Save className="w-3 h-3 lg:w-3.5 lg:h-3.5" /> Save Day
                     </button>
                   )}
                 </div>
               )}
             </div>
-            <span className="text-[11px] text-slate-300 font-semibold">
+            <span className="text-[11px] lg:text-xs text-amber-100/80 font-semibold">
               Bank Received & Easypaisa Received subtract from Bank / {walletName} Ledger & add to Cash
             </span>
           </div>
 
-          <div className="overflow-x-auto max-h-[64vh] overflow-y-auto">
+          {/* DESKTOP SYNCED TOP HORIZONTAL SCROLLBAR + LEFT / RIGHT NUDGE CONTROLS */}
+          <div className="hidden lg:flex items-center gap-3 px-6 py-2.5 bg-amber-50/70 border-b border-amber-200">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="main-hisab-scroll-left-btn"
+                onClick={() => scrollTableHorizontal(-320)}
+                className="px-2.5 py-1.5 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-amber-300 border border-amber-500/60 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                title="Scroll Register Left"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Left</span>
+              </button>
+              <button
+                type="button"
+                data-testid="main-hisab-scroll-right-btn"
+                onClick={() => scrollTableHorizontal(320)}
+                className="px-2.5 py-1.5 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-amber-300 border border-amber-500/60 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                title="Scroll Register Right"
+              >
+                <span>Right</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div
+              ref={topScrollbarRef}
+              data-testid="main-hisab-top-scrollbar"
+              onScroll={syncTopToMain}
+              className="flex-1 overflow-x-auto overflow-y-hidden hisab-scrollbar-visible"
+            >
+              <div className="min-w-[2520px] h-px" />
+            </div>
+            <span className="text-[11px] font-bold text-slate-600 shrink-0 whitespace-nowrap">
+              Shift + Wheel to scroll horizontally
+            </span>
+          </div>
+
+          <div
+            ref={tableScrollRef}
+            data-testid="main-hisab-table-scroll"
+            onScroll={syncMainToTop}
+            onWheel={handleHorizontalWheelScroll}
+            className="overflow-x-auto hisab-scrollbar-visible"
+          >
             <table
               data-testid="daily-hisab-table"
-              className="w-full min-w-[1620px] text-xs border-collapse"
+              className="w-full min-w-[1620px] lg:min-w-[2520px] text-xs lg:text-sm border-collapse"
             >
-              <thead className="sticky top-0 z-20 bg-slate-100 text-slate-800 border-b-2 border-slate-300">
+              <thead className="bg-neutral-950 text-amber-200 border-b-2 border-amber-500/70">
                 <tr>
-                  <th className="sticky left-0 z-30 bg-slate-100 px-3 py-2.5 text-left font-black border-r border-slate-200 whitespace-nowrap">
+                  <th className="sticky left-0 z-20 bg-neutral-950 text-amber-300 px-3 py-2.5 lg:min-w-[270px] lg:px-4 lg:py-3.5 text-left font-black border-r border-amber-500/40 whitespace-nowrap">
                     1. DATE
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap">
                     2. OPENING CASH
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap text-emerald-800">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap text-emerald-300">
                     3. DAILY SALE
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap text-rose-300">
                     4. DAILY PURCHASE
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap">
                     5. EXTRA INCOME
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap text-rose-300">
                     6. CREDIT
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap text-emerald-300">
                     7. RECOVERY
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap text-orange-300">
                     8. KITCHEN
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap text-rose-300">
                     9. EXPENSES
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap text-teal-800">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap text-teal-300">
                     10. {walletName} (−)
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap text-blue-800">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap text-blue-300">
                     11. {bankName} (−)
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap text-sky-800 bg-sky-50/70">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap text-sky-300 bg-neutral-900">
                     Bank Received
                   </th>
-                  <th className="px-2.5 py-2.5 text-right font-black border-r border-slate-200 whitespace-nowrap text-teal-800 bg-teal-50/70">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-black border-r border-neutral-800 whitespace-nowrap text-teal-300 bg-neutral-900">
                     Easypaisa Received
                   </th>
-                  <th className="px-2.5 py-2.5 text-left font-black border-r border-slate-200 whitespace-nowrap min-w-[160px]">
+                  <th className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-left font-black border-r border-neutral-800 whitespace-nowrap min-w-[160px] lg:min-w-[220px]">
                     12. DETAILS
                   </th>
-                  <th className="px-3 py-2.5 text-right font-black whitespace-nowrap bg-emerald-50 text-emerald-950">
+                  <th className="px-3 py-2.5 lg:px-4 lg:py-3.5 text-right font-black whitespace-nowrap bg-neutral-900 text-amber-300 border-l border-amber-500/50">
                     13. CLOSING / REMAINING CASH
                   </th>
                 </tr>
@@ -1703,9 +1797,9 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                     >
                       {/* 1. DATE + INDEPENDENT SAVE / SAVED-LOCKED / EDIT CONTROLS */}
                       <td
-                        className={`sticky left-0 z-10 px-3 py-2 font-mono font-bold border-r border-slate-200 whitespace-nowrap ${
+                        className={`sticky left-0 z-10 px-3 py-2 lg:min-w-[270px] lg:px-4 lg:py-2.5 font-mono font-bold border-r border-slate-200 whitespace-nowrap ${
                           isToday
-                            ? 'bg-amber-50 text-amber-900'
+                            ? 'bg-amber-50 text-amber-950'
                             : isSelected
                             ? 'bg-emerald-50 text-emerald-950'
                             : 'bg-white text-slate-800'
@@ -1715,7 +1809,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                           <div className="flex items-center gap-1.5">
                             <span>{row.date}</span>
                             {isToday && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-black">
+                              <span className="px-1.5 py-0.5 rounded bg-neutral-950 text-amber-300 border border-amber-500/60 text-[9px] lg:text-[10px] font-black">
                                 TODAY
                               </span>
                             )}
@@ -1729,7 +1823,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                                     ? `Saved / Locked by ${savedMeta.savedBy}`
                                     : 'Saved / Locked'
                                 }
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-black font-sans"
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] lg:text-[10px] font-black font-sans"
                               >
                                 <Lock className="w-2.5 h-2.5" />
                                 Saved / Locked
@@ -1738,7 +1832,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                             {rowSavedLocked && rowEditingUnlocked && (
                               <span
                                 data-testid={`main-hisab-status-badge-${row.dateIso}`}
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-black font-sans"
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] lg:text-[10px] font-black font-sans"
                               >
                                 <Unlock className="w-2.5 h-2.5" />
                                 Editing
@@ -1756,9 +1850,9 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                                   handleSaveOrCommitDayRecord(row, 'save');
                                 }}
                                 title={`Save & lock ${row.date}`}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] lg:text-xs font-black cursor-pointer"
                               >
-                                <Save className="w-2.5 h-2.5" />
+                                <Save className="w-2.5 h-2.5 lg:w-3 lg:h-3" />
                                 <span>Save</span>
                               </button>
                             ) : rowEditingUnlocked ? (
@@ -1770,9 +1864,9 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                                   handleSaveOrCommitDayRecord(row, 'save_changes');
                                 }}
                                 title={`Save changes & lock ${row.date} again`}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[10px] lg:text-xs font-black cursor-pointer"
                               >
-                                <Save className="w-2.5 h-2.5" />
+                                <Save className="w-2.5 h-2.5 lg:w-3 lg:h-3" />
                                 <span>Save Changes</span>
                               </button>
                             ) : canAuthorizeSavedEdit ? (
@@ -1784,16 +1878,16 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                                   handleUnlockDayForEdit(row.dateIso, row.date);
                                 }}
                                 title={`Unlock & edit ${row.date}`}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-black cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-slate-950 text-[10px] lg:text-xs font-black cursor-pointer"
                               >
-                                <Edit3 className="w-2.5 h-2.5" />
+                                <Edit3 className="w-2.5 h-2.5 lg:w-3 lg:h-3" />
                                 <span>Edit</span>
                               </button>
                             ) : (
                               <span
                                 data-testid={`main-hisab-locked-only-${row.dateIso}`}
                                 title="Only authorized users can edit saved records"
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[9px] font-bold"
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[9px] lg:text-[10px] font-bold"
                               >
                                 <Lock className="w-2.5 h-2.5" />
                                 Locked
@@ -1804,7 +1898,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                       </td>
 
                       {/* 2. OPENING CASH (EDITABLE) */}
-                      <td className="px-2 py-1.5 border-r border-slate-200">
+                      <td className="px-2 py-1.5 lg:px-3 lg:py-2 border-r border-slate-200">
                         <div className="flex items-center justify-end gap-1">
                           <input
                             ref={(el) => {
@@ -1836,10 +1930,10 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                                 isOpeningCashManual: true,
                               });
                             }}
-                            className={`w-24 px-1.5 py-1 rounded border text-right font-mono font-bold tabular-nums focus:outline-none ${
+                            className={`w-24 lg:w-28 px-1.5 py-1 lg:px-2.5 lg:py-1.5 lg:h-10 rounded-lg border text-right font-mono font-bold text-xs lg:text-sm tabular-nums focus:outline-none ${
                               row.isOpeningCashManual
                                 ? 'border-amber-400 bg-amber-50 text-amber-950'
-                                : 'border-slate-200 bg-white text-slate-900 focus:border-emerald-500'
+                                : 'border-slate-200 bg-white text-slate-900 focus:border-amber-500'
                             } ${!canEditOpeningCash || !rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
                           />
                           {canEditOpeningCash && rowEditable ? (
@@ -1854,10 +1948,10 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               title="Edit Opening Cash"
                               className="p-1 rounded hover:bg-amber-100 text-amber-700 cursor-pointer shrink-0"
                             >
-                              <Edit3 className="w-3 h-3" />
+                              <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                             </button>
                           ) : (
-                            <Lock className="w-3 h-3 text-slate-400 shrink-0" />
+                            <Lock className="w-3 h-3 lg:w-3.5 lg:h-3.5 text-slate-400 shrink-0" />
                           )}
                           {canEditOpeningCash && rowEditable && row.isOpeningCashManual && (
                             <button
@@ -1869,14 +1963,14 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               title="Reset Opening Cash to Auto"
                               className="p-1 rounded hover:bg-slate-200 text-slate-500 cursor-pointer shrink-0"
                             >
-                              <RotateCcw className="w-3 h-3" />
+                              <RotateCcw className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                             </button>
                           )}
                         </div>
                       </td>
 
                       {/* 3. DAILY SALE (EDITABLE) */}
-                      <td className="px-2 py-1.5 border-r border-slate-200">
+                      <td className="px-2 py-1.5 lg:px-3 lg:py-2 border-r border-slate-200">
                         <div className="flex items-center justify-end gap-1">
                           <input
                             ref={(el) => {
@@ -1908,7 +2002,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                                 isDailySaleManual: true,
                               });
                             }}
-                            className={`w-24 px-1.5 py-1 rounded border text-right font-mono font-bold tabular-nums focus:outline-none ${
+                            className={`w-24 lg:w-28 px-1.5 py-1 lg:px-2.5 lg:py-1.5 lg:h-10 rounded-lg border text-right font-mono font-bold text-xs lg:text-sm tabular-nums focus:outline-none ${
                               savedMeta.isDailySaleManual
                                 ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
                                 : 'border-slate-200 bg-white text-emerald-700 focus:border-emerald-500'
@@ -1927,7 +2021,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               title="Edit Today Sale"
                               className="p-1 rounded hover:bg-emerald-100 text-emerald-700 cursor-pointer shrink-0"
                             >
-                              <Edit3 className="w-3 h-3" />
+                              <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                             </button>
                           )}
                           {rowEditable && savedMeta.isDailySaleManual && (
@@ -1940,14 +2034,14 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               title="Reset Today Sale to Auto POS"
                               className="p-1 rounded hover:bg-slate-200 text-slate-500 cursor-pointer shrink-0"
                             >
-                              <RotateCcw className="w-3 h-3" />
+                              <RotateCcw className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                             </button>
                           )}
                         </div>
                       </td>
 
                       {/* 4. DAILY PURCHASE */}
-                      <td className="px-2 py-1.5 border-r border-slate-200">
+                      <td className="px-2 py-1.5 lg:px-3 lg:py-2 border-r border-slate-200">
                         <div className="flex items-center justify-end gap-1">
                           <input
                             type="number"
@@ -1975,13 +2069,13 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                                 isPurchaseManual: true,
                               });
                             }}
-                            className={`w-24 px-1.5 py-1 rounded border border-slate-200 bg-white text-right font-mono font-semibold text-rose-700 tabular-nums focus:border-emerald-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
+                            className={`w-24 lg:w-28 px-1.5 py-1 lg:px-2.5 lg:py-1.5 lg:h-10 rounded-lg border border-slate-200 bg-white text-right font-mono font-semibold text-xs lg:text-sm text-rose-700 tabular-nums focus:border-amber-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
                           />
                         </div>
                       </td>
 
                       {/* 5. EXTRA INCOME */}
-                      <td className="px-2 py-1.5 border-r border-slate-200">
+                      <td className="px-2 py-1.5 lg:px-3 lg:py-2 border-r border-slate-200">
                         <input
                           type="number"
                           step="any"
@@ -2005,12 +2099,12 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                             const num = roundMoney2(parseNumericInput(raw));
                             updateDateRow(row.dateIso, { dailyExtra: num });
                           }}
-                          className={`w-20 px-1.5 py-1 rounded border border-slate-200 bg-white text-right font-mono font-semibold text-slate-800 tabular-nums focus:border-emerald-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
+                          className={`w-20 lg:w-24 px-1.5 py-1 lg:px-2.5 lg:py-1.5 lg:h-10 rounded-lg border border-slate-200 bg-white text-right font-mono font-semibold text-xs lg:text-sm text-slate-800 tabular-nums focus:border-amber-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
                         />
                       </td>
 
                       {/* 6. CREDIT */}
-                      <td className="px-2 py-1.5 border-r border-slate-200">
+                      <td className="px-2 py-1.5 lg:px-3 lg:py-2 border-r border-slate-200">
                         <input
                           type="number"
                           step="any"
@@ -2037,12 +2131,12 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               isCreditManual: true,
                             });
                           }}
-                          className={`w-20 px-1.5 py-1 rounded border border-slate-200 bg-white text-right font-mono font-semibold text-rose-700 tabular-nums focus:border-emerald-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
+                          className={`w-20 lg:w-24 px-1.5 py-1 lg:px-2.5 lg:py-1.5 lg:h-10 rounded-lg border border-slate-200 bg-white text-right font-mono font-semibold text-xs lg:text-sm text-rose-700 tabular-nums focus:border-amber-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
                         />
                       </td>
 
                       {/* 7. RECOVERY */}
-                      <td className="px-2 py-1.5 border-r border-slate-200">
+                      <td className="px-2 py-1.5 lg:px-3 lg:py-2 border-r border-slate-200">
                         <input
                           type="number"
                           step="any"
@@ -2069,17 +2163,17 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               isRecoveryManual: true,
                             });
                           }}
-                          className={`w-20 px-1.5 py-1 rounded border border-slate-200 bg-white text-right font-mono font-semibold text-emerald-700 tabular-nums focus:border-emerald-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
+                          className={`w-20 lg:w-24 px-1.5 py-1 lg:px-2.5 lg:py-1.5 lg:h-10 rounded-lg border border-slate-200 bg-white text-right font-mono font-semibold text-xs lg:text-sm text-emerald-700 tabular-nums focus:border-amber-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
                         />
                       </td>
 
                       {/* 8. KITCHEN (AUTOMATIC) */}
-                      <td className="px-2.5 py-2 border-r border-slate-200 text-right font-mono font-bold text-orange-700 tabular-nums bg-orange-50/30">
+                      <td className="px-2.5 py-2 lg:px-3.5 lg:py-2.5 border-r border-slate-200 text-right font-mono font-bold text-orange-700 tabular-nums bg-orange-50/30">
                         {fmtRs(row.dailyKitchen)}
                       </td>
 
                       {/* 9. EXPENSES */}
-                      <td className="px-2 py-1.5 border-r border-slate-200">
+                      <td className="px-2 py-1.5 lg:px-3 lg:py-2 border-r border-slate-200">
                         <input
                           type="number"
                           step="any"
@@ -2106,22 +2200,22 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               isExpensesManual: true,
                             });
                           }}
-                          className={`w-20 px-1.5 py-1 rounded border border-slate-200 bg-white text-right font-mono font-semibold text-rose-700 tabular-nums focus:border-emerald-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
+                          className={`w-20 lg:w-24 px-1.5 py-1 lg:px-2.5 lg:py-1.5 lg:h-10 rounded-lg border border-slate-200 bg-white text-right font-mono font-semibold text-xs lg:text-sm text-rose-700 tabular-nums focus:border-amber-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
                         />
                       </td>
 
                       {/* 10. WALLET (−) (AUTOMATIC, SEPARATE) */}
-                      <td className="px-2.5 py-2 border-r border-slate-200 text-right font-mono font-bold text-teal-800 tabular-nums bg-teal-50/30">
+                      <td className="px-2.5 py-2 lg:px-3.5 lg:py-2.5 border-r border-slate-200 text-right font-mono font-bold text-teal-800 tabular-nums bg-teal-50/30">
                         {fmtRs(row.dailyWallet || 0)}
                       </td>
 
                       {/* 11. BANK (−) (AUTOMATIC, SEPARATE) */}
-                      <td className="px-2.5 py-2 border-r border-slate-200 text-right font-mono font-bold text-blue-800 tabular-nums bg-blue-50/30">
+                      <td className="px-2.5 py-2 lg:px-3.5 lg:py-2.5 border-r border-slate-200 text-right font-mono font-bold text-blue-800 tabular-nums bg-blue-50/30">
                         {fmtRs(row.dailyBank || 0)}
                       </td>
 
                       {/* BANK RECEIVED (WITHDRAWN FROM BANK -> PHYSICAL CASH) */}
-                      <td className="px-2 py-1.5 border-r border-slate-200 bg-sky-50/20">
+                      <td className="px-2 py-1.5 lg:px-3 lg:py-2 border-r border-slate-200 bg-sky-50/20">
                         <div className="flex items-center justify-end gap-1">
                           <input
                             ref={(el) => {
@@ -2153,7 +2247,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               const num = roundMoney2(Math.max(0, parseNumericInput(raw)));
                               handleUpdateAccountCashReceived(row.dateIso, 'bank', num);
                             }}
-                            className={`w-24 px-1.5 py-1 rounded border border-sky-200 bg-white text-right font-mono font-semibold text-sky-800 tabular-nums focus:border-sky-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
+                            className={`w-24 lg:w-28 px-1.5 py-1 lg:px-2.5 lg:py-1.5 lg:h-10 rounded-lg border border-sky-200 bg-white text-right font-mono font-semibold text-xs lg:text-sm text-sky-800 tabular-nums focus:border-sky-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
                           />
                           {rowEditable && (
                             <button
@@ -2167,14 +2261,14 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               title="Edit Bank Received"
                               className="p-1 rounded hover:bg-sky-100 text-sky-700 cursor-pointer shrink-0"
                             >
-                              <Edit3 className="w-3 h-3" />
+                              <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                             </button>
                           )}
                         </div>
                       </td>
 
                       {/* EASYPAISA RECEIVED (WITHDRAWN FROM EASYPAISA -> PHYSICAL CASH) */}
-                      <td className="px-2 py-1.5 border-r border-slate-200 bg-teal-50/20">
+                      <td className="px-2 py-1.5 lg:px-3 lg:py-2 border-r border-slate-200 bg-teal-50/20">
                         <div className="flex items-center justify-end gap-1">
                           <input
                             ref={(el) => {
@@ -2206,7 +2300,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               const num = roundMoney2(Math.max(0, parseNumericInput(raw)));
                               handleUpdateAccountCashReceived(row.dateIso, 'easypaisa', num);
                             }}
-                            className={`w-24 px-1.5 py-1 rounded border border-teal-200 bg-white text-right font-mono font-semibold text-teal-800 tabular-nums focus:border-teal-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
+                            className={`w-24 lg:w-28 px-1.5 py-1 lg:px-2.5 lg:py-1.5 lg:h-10 rounded-lg border border-teal-200 bg-white text-right font-mono font-semibold text-xs lg:text-sm text-teal-800 tabular-nums focus:border-teal-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
                           />
                           {rowEditable && (
                             <button
@@ -2220,14 +2314,14 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                               title="Edit Easypaisa Received"
                               className="p-1 rounded hover:bg-teal-100 text-teal-700 cursor-pointer shrink-0"
                             >
-                              <Edit3 className="w-3 h-3" />
+                              <Edit3 className="w-3 h-3 lg:w-3.5 lg:h-3.5" />
                             </button>
                           )}
                         </div>
                       </td>
 
                       {/* 12. DETAILS */}
-                      <td className="px-2 py-1.5 border-r border-slate-200">
+                      <td className="px-2 py-1.5 lg:px-3 lg:py-2 border-r border-slate-200">
                         <input
                           type="text"
                           readOnly={!rowEditable}
@@ -2239,14 +2333,14 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                             if (!rowEditable) return;
                             updateDateRow(row.dateIso, { details: e.target.value });
                           }}
-                          className={`w-full min-w-[140px] px-2 py-1 rounded border border-slate-200 bg-white text-slate-800 text-xs focus:border-emerald-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
+                          className={`w-full min-w-[140px] lg:min-w-[210px] px-2 py-1 lg:px-3 lg:py-1.5 lg:h-10 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs lg:text-sm focus:border-amber-500 focus:outline-none ${!rowEditable ? 'opacity-75 cursor-not-allowed bg-slate-100' : ''}`}
                         />
                       </td>
 
                       {/* 13. CLOSING / REMAINING CASH */}
                       <td
                         data-testid={`main-hisab-closing-${row.dateIso}`}
-                        className="px-3 py-2 text-right font-mono font-black text-emerald-950 bg-emerald-50/70 tabular-nums"
+                        className="px-3 py-2 lg:px-4 lg:py-2.5 text-right font-mono font-black text-amber-950 bg-amber-50/90 border-l border-amber-200 tabular-nums"
                       >
                         {fmtRs(row.closingCash)}
                       </td>
@@ -2255,49 +2349,49 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                 })}
               </tbody>
 
-              <tfoot className="sticky bottom-0 z-20 bg-slate-900 text-white font-black border-t-2 border-slate-700">
+              <tfoot className="bg-neutral-950 text-white font-black border-t-2 border-amber-500 lg:text-sm">
                 <tr>
-                  <td className="sticky left-0 z-30 bg-slate-900 px-3 py-2.5 text-left border-r border-slate-700">
+                  <td className="sticky left-0 z-20 bg-neutral-950 text-amber-300 px-3 py-2.5 lg:px-4 lg:py-3.5 text-left border-r border-amber-500/40">
                     TOTAL
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800">
                     {fmtRs(monthRows[0]?.openingCash || 0)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700 text-emerald-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800 text-emerald-300">
                     {fmtRs(monthTotals.dailySale)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700 text-rose-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800 text-rose-300">
                     {fmtRs(monthTotals.dailyPurchase)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800">
                     {fmtRs(monthTotals.dailyExtra)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700 text-rose-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800 text-rose-300">
                     {fmtRs(monthTotals.dailyCredit)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700 text-emerald-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800 text-emerald-300">
                     {fmtRs(monthTotals.dailyRecovery)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700 text-orange-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800 text-orange-300">
                     {fmtRs(monthTotals.dailyKitchen)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700 text-rose-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800 text-rose-300">
                     {fmtRs(monthTotals.dailyExpenses)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700 text-teal-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800 text-teal-300">
                     {fmtRs(monthTotals.dailyWallet)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700 text-blue-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800 text-blue-300">
                     {fmtRs(monthTotals.dailyBank)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700 text-sky-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800 text-sky-300">
                     {fmtRs(monthTotals.bankReceived)}
                   </td>
-                  <td className="px-2.5 py-2.5 text-right font-mono tabular-nums border-r border-slate-700 text-teal-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 text-right font-mono tabular-nums border-r border-neutral-800 text-teal-300">
                     {fmtRs(monthTotals.easypaisaReceived)}
                   </td>
-                  <td className="px-2.5 py-2.5 border-r border-slate-700"></td>
-                  <td className="px-3 py-2.5 text-right font-mono tabular-nums text-amber-300">
+                  <td className="px-2.5 py-2.5 lg:px-3.5 lg:py-3.5 border-r border-neutral-800"></td>
+                  <td className="px-3 py-2.5 lg:px-4 lg:py-3.5 text-right font-mono tabular-nums text-amber-300 bg-neutral-900 border-l border-amber-500/50">
                     {fmtRs(monthRows[monthRows.length - 1]?.closingCash || 0)}
                   </td>
                 </tr>
@@ -2312,10 +2406,10 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveAccountRename}
-            className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-5 space-y-4 text-xs shadow-2xl"
+            className="w-full max-w-sm bg-white border-2 border-amber-400/80 rounded-2xl p-5 space-y-4 text-xs lg:text-sm shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-              <h3 className="text-sm font-black text-slate-900">
+            <div className="flex items-center justify-between border-b border-amber-200 pb-2.5">
+              <h3 className="text-sm lg:text-base font-black text-slate-900">
                 {renameAccountTarget === 'bank' ? 'Rename Bank Account' : 'Rename Wallet Account'}
               </h3>
               <button
@@ -2332,7 +2426,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                 aria-label={renameAccountTarget === 'bank' ? 'Bank Name' : 'Wallet Name'}
                 value={accountNameDraft}
                 onChange={(e) => setAccountNameDraft(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-900 focus:border-emerald-500 focus:outline-none"
+                className="w-full px-3 py-2 lg:h-11 rounded-xl border border-slate-300 font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
                 autoFocus
               />
               <div className="flex flex-wrap gap-1.5">
@@ -2344,7 +2438,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
                     key={preset}
                     type="button"
                     onClick={() => setAccountNameDraft(preset)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-[11px] lg:text-xs cursor-pointer"
                   >
                     {preset}
                   </button>
@@ -2361,7 +2455,7 @@ export const DailyHisabExcelPage: React.FC<DailyHisabExcelPageProps> = ({
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-amber-300 border border-amber-500/70 font-black cursor-pointer"
               >
                 Save Name
               </button>

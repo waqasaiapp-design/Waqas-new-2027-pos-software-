@@ -130,7 +130,12 @@ import {
   parseExpiryDateIso,
   restockBatchesFromReturn,
 } from './utils/inventoryAlerts';
-import { loadPrinterSettings, savePrinterSettings } from './utils/printerService';
+import {
+  getSanitizedReceiptSettings,
+  loadPrinterSettings,
+  savePrinterSettings,
+  setCachedSoftwareOwnerProfile,
+} from './utils/printerService';
 import { PrinterSettingsModal } from './components/PrinterSettingsModal';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal';
 import { AddNewProductModal } from './components/AddNewProductModal';
@@ -216,6 +221,7 @@ import {
   clearStoredAuthSession,
   logoutSession,
   getServerNowMs,
+  fetchSoftwareOwnerProfile,
 } from './utils/authClient';
 import { useOfflinePwaStatus } from './hooks/useOfflinePwaStatus';
 import { PwaStatusManager } from './components/PwaStatusManager';
@@ -398,18 +404,16 @@ export default function App() {
   const [isReceiptDesignerOpen, setIsReceiptDesignerOpen] = useState(false);
   const [receiptSettings, setReceiptSettings] = useState<ReceiptSettings>(() => {
     const saved = safeStorageGetJson<Partial<ReceiptSettings> | null>(STORAGE_KEYS.RECEIPT_SETTINGS, null);
-    if (saved && typeof saved === 'object') {
-      return { ...DEFAULT_RECEIPT_SETTINGS, ...saved };
-    }
-    return DEFAULT_RECEIPT_SETTINGS;
+    return getSanitizedReceiptSettings(saved);
   });
 
   const handleSaveReceiptSettings = (newSettings: ReceiptSettings) => {
-    setReceiptSettings(newSettings);
-    safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, newSettings);
-    syncService.syncReceiptSettings(newSettings);
-    if (newSettings.paperSize && newSettings.paperSize !== printerSettings.defaultReceiptSize) {
-      const nextPrinter = { ...printerSettings, defaultReceiptSize: newSettings.paperSize };
+    const sanitized = getSanitizedReceiptSettings(newSettings);
+    setReceiptSettings(sanitized);
+    safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, sanitized);
+    syncService.syncReceiptSettings(sanitized);
+    if (sanitized.paperSize && sanitized.paperSize !== printerSettings.defaultReceiptSize) {
+      const nextPrinter = { ...printerSettings, defaultReceiptSize: sanitized.paperSize };
       setPrinterSettings(nextPrinter);
       savePrinterSettings(nextPrinter);
       syncService.syncPrinterSettings(nextPrinter);
@@ -846,9 +850,13 @@ export default function App() {
       setDetailsDailyHisab(nextDetailsSnapshot);
       safeStorageSetJson('waqas_mart_details_daily_hisab_v1', nextDetailsSnapshot);
     }
+    if (serverStore.softwareOwnerProfile) {
+      setCachedSoftwareOwnerProfile(serverStore.softwareOwnerProfile);
+    }
     if (serverStore.receiptSettings) {
-      setReceiptSettings(serverStore.receiptSettings);
-      safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, serverStore.receiptSettings);
+      const sanitized = getSanitizedReceiptSettings(serverStore.receiptSettings);
+      setReceiptSettings(sanitized);
+      safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, sanitized);
     }
     if (serverStore.printerSettings) {
       setPrinterSettings(serverStore.printerSettings);
@@ -1028,6 +1036,11 @@ export default function App() {
     pullStore().then((serverStore) => {
       if (serverStore) applyServerStoreSnapshot(serverStore);
     });
+    fetchSoftwareOwnerProfile()
+      .then((profile) => {
+        if (profile) setCachedSoftwareOwnerProfile(profile);
+      })
+      .catch(() => {});
     if (session.user.role !== 'SUPER_ADMIN') {
       fetchMySubscriptionStatus()
         .then((subData) => {
@@ -1192,6 +1205,11 @@ export default function App() {
     const dev = syncService.getDevice();
     const pairedOk = isEligiblePairedDevice(dev);
     setIsPairedTerminal(pairedOk);
+    fetchSoftwareOwnerProfile()
+      .then((profile) => {
+        if (profile) setCachedSoftwareOwnerProfile(profile);
+      })
+      .catch(() => {});
 
     let cancelled = false;
     const initialStored = getStoredAuthSession();
@@ -1484,8 +1502,13 @@ export default function App() {
         }
       } else if (event.type === 'receipt:updated') {
         if (isRemote && event.payload) {
-          setReceiptSettings(event.payload);
-          safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, event.payload);
+          const sanitized = getSanitizedReceiptSettings(event.payload);
+          setReceiptSettings(sanitized);
+          safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, sanitized);
+        }
+      } else if (event.type === 'software_owner:updated') {
+        if (event.payload) {
+          setCachedSoftwareOwnerProfile(event.payload);
         }
       } else if (event.type === 'store:sync') {
         if (event.payload) {
@@ -2005,7 +2028,9 @@ export default function App() {
         if (Array.isArray(idbStore.supplierLedgers) && idbStore.supplierLedgers.length > 0) setSupplierLedgers(idbStore.supplierLedgers);
         if (Array.isArray(idbStore.staffList) && idbStore.staffList.length > 0) setStaffList(idbStore.staffList);
         if (idbStore.branding) setBranding(idbStore.branding);
-        if (idbStore.receiptSettings) setReceiptSettings(idbStore.receiptSettings);
+        if (idbStore.receiptSettings) {
+          setReceiptSettings(getSanitizedReceiptSettings(idbStore.receiptSettings));
+        }
         if (idbStore.printerSettings) setPrinterSettings(idbStore.printerSettings);
         if (Array.isArray(idbStore.cctvCameras)) setCctvCameras(idbStore.cctvCameras);
         if (idbStore.dvrConfig) setDvrConfig(idbStore.dvrConfig);
@@ -4314,7 +4339,10 @@ export default function App() {
               setPrinterSettings(updated);
               syncService.syncPrinterSettings(updated);
               if (updated.defaultReceiptSize && updated.defaultReceiptSize !== receiptSettings.paperSize) {
-                const nextReceipt = { ...receiptSettings, paperSize: updated.defaultReceiptSize };
+                const nextReceipt = getSanitizedReceiptSettings({
+                  ...receiptSettings,
+                  paperSize: updated.defaultReceiptSize,
+                });
                 setReceiptSettings(nextReceipt);
                 safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, nextReceipt);
                 syncService.syncReceiptSettings(nextReceipt);
@@ -4824,6 +4852,7 @@ export default function App() {
             transactions={transactions}
             saleReturns={saleReturns}
             customers={customers}
+            branding={branding}
             onConfirmReturn={handleConfirmReturn}
             onOpenScanner={() => setIsScannerOpen(true)}
             onSwitchMode={(newMode) => {
@@ -5148,7 +5177,9 @@ export default function App() {
         isOpen={isReceiptOpen}
         transaction={currentTransaction}
         storeBranding={branding}
-        receiptSettings={receiptSettings}
+        receiptSettings={getSanitizedReceiptSettings(receiptSettings)}
+        customers={customers}
+        customerLedgerEntries={customerLedgerEntries}
         onOpenPrinterSettings={() => setIsPrinterSettingsOpen(true)}
         onSaveReceiptSettings={(updated) => {
           handleSaveReceiptSettings(updated);
@@ -5208,7 +5239,10 @@ export default function App() {
           setPrinterSettings(updated);
           syncService.syncPrinterSettings(updated);
           if (updated.defaultReceiptSize && updated.defaultReceiptSize !== receiptSettings.paperSize) {
-            const nextReceipt = { ...receiptSettings, paperSize: updated.defaultReceiptSize };
+            const nextReceipt = getSanitizedReceiptSettings({
+              ...receiptSettings,
+              paperSize: updated.defaultReceiptSize,
+            });
             setReceiptSettings(nextReceipt);
             safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, nextReceipt);
             syncService.syncReceiptSettings(nextReceipt);

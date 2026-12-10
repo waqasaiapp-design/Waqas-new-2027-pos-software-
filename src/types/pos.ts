@@ -326,6 +326,43 @@ export interface SoftwareOwnerProfile {
   readonly photoUrl: string;
 }
 
+export interface ProtectedSoftwareOwnerBranding {
+  softwareName: string;
+  ownerName: string;
+  whatsappNumber: string;
+  mobileNumber: string;
+  highlightBadge: string;
+  urduTagline: string;
+  urduPromoLines: string[];
+  martSubtitleDefault: string;
+  footerThankYouUrdu: string;
+  footerSloganUrdu: string;
+  isPermanentlyLocked: boolean;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export const DEFAULT_PROTECTED_SOFTWARE_OWNER: ProtectedSoftwareOwnerBranding = {
+  softwareName: 'WAQAS POS SOFTWARE',
+  ownerName: 'Muhammad Waqas',
+  whatsappNumber: '03228570782',
+  mobileNumber: '03429634133',
+  highlightBadge: 'BEST POS SOFTWARE',
+  urduTagline: 'آپ کی دکان کا ہر حساب، ہر لمحہ آپ کے کنٹرول میں!',
+  urduPromoLines: [
+    'کیا آپ بھی اپنی دکان کا حساب آسان اور محفوظ بنانا چاہتے ہیں؟',
+    'WAQAS POS SOFTWARE استعمال کریں!',
+    'اپنی دکان کی سیل، خریداری، اسٹاک، کسٹمر ادھار اور روزانہ حساب ایک ہی جگہ پر آسانی سے سنبھالیں۔',
+    'اپنی دکان کو بنائیں جدید، حساب کو بنائیں آسان، کاروبار کو دیں ترقی کی نئی رفتار!',
+    'بہتر دکان، بہتر کاروبار!',
+    'مزید معلومات اور سافٹ ویئر حاصل کرنے کے لیے ہم سے رابطہ کریں۔',
+  ],
+  martSubtitleDefault: 'Better Shop Better Business',
+  footerThankYouUrdu: 'آپ کی خریداری کا شکریہ!',
+  footerSloganUrdu: 'بہتر دکان، بہتر کاروبار!',
+  isPermanentlyLocked: true,
+};
+
 export const LOCKED_SOFTWARE_OWNER: SoftwareOwnerProfile = {
   martName: 'WAQAS MART',
   softwareName: 'WAQAS POS SOFTWARE',
@@ -405,6 +442,7 @@ export type SyncEventType =
   | 'categories:updated'
   | 'printer:updated'
   | 'receipt:updated'
+  | 'software_owner:updated'
   | 'device:updated'
   | 'device:revoked'
   | 'device:pairing_request'
@@ -484,6 +522,7 @@ export interface StoreFullState {
   priceSearchComparisons?: SavedPriceComparisonRecord[];
   productBatches?: ProductBatch[];
   inventoryAlertSettings?: InventoryAlertSettings;
+  softwareOwnerProfile?: ProtectedSoftwareOwnerBranding;
   syncVersion?: number;
   lastUpdated?: string;
 }
@@ -515,18 +554,18 @@ export interface ReceiptSettings {
   website?: string;
 
   // Messages & Titles
-  receiptTitle: string; // e.g. "OFFICIAL CASH RECEIPT / کیش میمو"
+  receiptTitle: string; // e.g. "OFFICIAL CASH MEMO / سیل رسید"
   welcomeMessage: string; // e.g. "Welcome to WAQAS MART"
-  thankYouMessage: string; // e.g. "Thank you for shopping at Waqas Mart!"
-  thankYouUrduMessage?: string; // "آپ کی آمد اور خریداری کا بہت شکریہ"
-  footerPromo: string; // e.g. "Exchange within 3 days with original bill."
-  softwareCredit: string; // e.g. "WAQAS MART POS System"
+  thankYouMessage: string; // e.g. "Thank you for shopping with us!"
+  thankYouUrduMessage?: string; // "آپ کی خریداری کا شکریہ!"
+  footerPromo: string; // e.g. "بہتر دکان، بہتر کاروبار!"
+  softwareCredit: string; // e.g. "WAQAS POS SOFTWARE"
 
   // Design, Colors & Typography
   paperSize: ReceiptPaperSize; // '58mm' | '80mm' | 'a4'
-  primaryColor: string; // Rich emerald e.g. "#00a859" or "#065f46"
-  accentColor: string; // Tasteful Gold accent e.g. "#d97706"
-  headerBgColor: string; // e.g. "#064e3b" or "#00a859" or "transparent"
+  primaryColor: string; // Bold Black "#000000"
+  accentColor: string; // Elegant Gold accent "#b45309"
+  headerBgColor: string; // Clean White "#ffffff"
   fontSize: 'small' | 'medium' | 'large';
   fontFamily: 'sans' | 'mono' | 'serif';
   headerAlignment: 'center' | 'left';
@@ -546,41 +585,41 @@ export interface ReceiptSettings {
 
 export const DEFAULT_RECEIPT_SETTINGS: ReceiptSettings = {
   storeName: 'WAQAS MART',
-  storeUrduName: 'وقاص مارٹ سپر مارکیٹ',
-  ownerName: 'Waqas Ahmad (وقاص احمد)',
-  ownerPhotoUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
-  ownerPhotoShape: 'circle',
-  ownerPhotoSize: 'large',
+  storeUrduName: 'وقاص مارٹ',
+  ownerName: '',
+  ownerPhotoUrl: '',
+  ownerPhotoShape: 'rounded',
+  ownerPhotoSize: 'medium',
   ownerPhotoPosition: 'top_above_name',
-  showOwnerPhoto: true,
+  showOwnerPhoto: false,
 
   logoUrl: '',
-  showLogo: true,
+  showLogo: false,
   logoSize: 'medium',
-  tagline: 'Quality Products • Better Life',
-  phone: '0300-1234567 / 0321-9876543',
-  address: 'Main Commercial Market, Supermarket Road, Shop #12',
-  email: 'waqasmart.pos@gmail.com',
-  website: 'www.waqasmart.pk',
+  tagline: 'Better Shop Better Business',
+  phone: '',
+  address: '',
+  email: '',
+  website: '',
 
-  receiptTitle: 'OFFICIAL CASH MEMO / سیل رسید',
-  welcomeMessage: 'WELCOME TO WAQAS MART',
-  thankYouMessage: 'Thank you for shopping with us! Please visit again.',
-  thankYouUrduMessage: 'آپ کی تشریف آوری اور خریداری کا بہت شکریہ!',
-  footerPromo: 'تبدیلی کے لیے ۳ دن کے اندر اصل بل لانا ضروری ہے۔',
-  softwareCredit: 'WAQAS MART POS System • Verified Bill',
+  receiptTitle: 'CUSTOMER SALES BILL / کیش میمو',
+  welcomeMessage: 'WAQAS MART',
+  thankYouMessage: 'Thank you for shopping with us!',
+  thankYouUrduMessage: 'آپ کی خریداری کا شکریہ!',
+  footerPromo: 'بہتر دکان، بہتر کاروبار!',
+  softwareCredit: 'WAQAS POS SOFTWARE • WhatsApp: 03228570782 • Contact: 03429634133',
 
   paperSize: '80mm',
-  primaryColor: '#00a859',
-  accentColor: '#d97706',
-  headerBgColor: '#064e3b',
+  primaryColor: '#000000',
+  accentColor: '#b45309',
+  headerBgColor: '#ffffff',
   fontSize: 'medium',
   fontFamily: 'sans',
   headerAlignment: 'center',
-  borderStyle: 'dashed',
+  borderStyle: 'solid',
 
   showBarcode: true,
-  showQrCode: true,
+  showQrCode: false,
   showCashierName: true,
   showCustomerDetails: true,
   showItemizedDiscount: true,

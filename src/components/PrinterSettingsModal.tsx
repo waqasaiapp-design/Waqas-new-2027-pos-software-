@@ -33,6 +33,7 @@ import {
   DetectedPrinterInfo,
   disconnectBluetoothPrinter,
   disconnectUsbOrSerialPrinter,
+  getCachedMartReceiptSettings,
   getPrinterHardwareStatus,
   loadPrinterSettings,
   PrinterDetectionResult,
@@ -46,6 +47,7 @@ interface PrinterSettingsModalProps {
   onClose: () => void;
   branding?: StoreBranding;
   onSettingsUpdated?: (settings: PrinterSettings) => void;
+  onOpenBillPrintSettings?: () => void;
   asPage?: boolean;
 }
 
@@ -54,6 +56,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({
   onClose,
   branding,
   onSettingsUpdated,
+  onOpenBillPrintSettings,
   asPage = false,
 }) => {
   const [settings, setSettings] = useState<PrinterSettings>(() => loadPrinterSettings());
@@ -243,7 +246,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({
     };
     savePrinterSettings(latest);
     onSettingsUpdated?.(latest);
-    const res = await runTestPrint(latest, branding);
+    const res = await runTestPrint(latest, branding, getCachedMartReceiptSettings());
     setFeedback({
       type: res.ok ? 'success' : 'error',
       text: res.message,
@@ -854,16 +857,28 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({
                   Receipts: {settings.defaultReceiptSize.toUpperCase()} · Reports: {settings.defaultReportSize.toUpperCase()}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={handleTestPrint}
-                disabled={isTesting}
-                data-testid="printer-settings-test-print-btn"
-                className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
-              >
-                <Play className="w-4 h-4" />
-                <span>{isTesting ? 'Printing...' : 'Send Test Print'}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {onOpenBillPrintSettings && (
+                  <button
+                    type="button"
+                    onClick={onOpenBillPrintSettings}
+                    className="px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-black text-amber-300 border border-amber-500 font-bold text-xs flex items-center gap-2 shadow-sm cursor-pointer"
+                  >
+                    <Sliders className="w-4 h-4" />
+                    <span>Bill Print Settings</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleTestPrint}
+                  disabled={isTesting}
+                  data-testid="printer-settings-test-print-btn"
+                  className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  <Play className="w-4 h-4" />
+                  <span>{isTesting ? 'Printing...' : 'Send Test Print'}</span>
+                </button>
+              </div>
             </div>
           </div>
 

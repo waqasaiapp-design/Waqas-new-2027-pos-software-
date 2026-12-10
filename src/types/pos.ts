@@ -532,8 +532,102 @@ export type OwnerPhotoShape = 'circle' | 'rounded' | 'square';
 export type OwnerPhotoSize = 'small' | 'medium' | 'large' | 'xlarge';
 export type OwnerPhotoPosition = 'top_above_name' | 'below_name' | 'below_logo';
 
+export type BillLanguageMode = 'urdu' | 'english' | 'mixed';
+export type BillLogoPosition = 'top_center' | 'top_left' | 'top_right' | 'below_name';
+export type BillSpacingSize = 'compact' | 'normal' | 'spacious';
+export type BillBorderStyle = 'none' | 'solid' | 'dashed' | 'double' | 'gold';
+export type BillHighlightTheme = 'gold' | 'black';
+export type BillTextAlignment = 'left' | 'center' | 'right';
+export type BillShopNameStyle = 'bold' | 'normal' | 'uppercase' | 'serif' | 'mono';
+export type BillFontScale = 'small' | 'medium' | 'large' | 'xlarge';
+
+export type BillDocumentTypeKey =
+  | 'sale'
+  | 'purchase'
+  | 'saleReturn'
+  | 'purchaseReturn'
+  | 'customerReceipt';
+
+export interface BillDocumentTitles {
+  sale: string;
+  purchase: string;
+  saleReturn: string;
+  purchaseReturn: string;
+  customerReceipt: string;
+}
+
+export type BillTableColumnKey =
+  | 'serial'
+  | 'name'
+  | 'barcode'
+  | 'itemCode'
+  | 'qty'
+  | 'unitPrice'
+  | 'discount'
+  | 'tax'
+  | 'total';
+
+export interface BillTableColumnConfig {
+  key: BillTableColumnKey;
+  label: string;
+  urduLabel?: string;
+  visible: boolean;
+  widthPct?: number;
+}
+
+export type BillTotalRowKey =
+  | 'subtotal'
+  | 'discount'
+  | 'tax'
+  | 'grandTotal'
+  | 'paidAmount'
+  | 'remainingBalance'
+  | 'paymentMethod'
+  | 'changeReturned'
+  | 'customerUdhaar';
+
+export interface BillTotalRowConfig {
+  key: BillTotalRowKey;
+  label: string;
+  urduLabel?: string;
+  visible: boolean;
+  emphasize?: boolean;
+}
+
+export const DEFAULT_BILL_DOCUMENT_TITLES: BillDocumentTitles = {
+  sale: 'CUSTOMER SALES BILL / کسٹمر سیلز بل',
+  purchase: 'PURCHASE INVOICE / خریداری بل',
+  saleReturn: 'SALE RETURN MEMO / سیل واپسی بل',
+  purchaseReturn: 'PURCHASE RETURN RECEIPT / خریداری واپسی',
+  customerReceipt: 'CUSTOMER UDHAAR SLIP / کسٹمر ادھار رسید',
+};
+
+export const DEFAULT_BILL_TABLE_COLUMNS: BillTableColumnConfig[] = [
+  { key: 'serial', label: 'Serial #', urduLabel: 'نمبر', visible: true, widthPct: 8 },
+  { key: 'name', label: 'Product Name', urduLabel: 'نام اشیاء', visible: true, widthPct: 36 },
+  { key: 'barcode', label: 'Barcode', urduLabel: 'بارکوڈ', visible: true, widthPct: 16 },
+  { key: 'itemCode', label: 'Item Code', urduLabel: 'کوڈ', visible: false, widthPct: 12 },
+  { key: 'qty', label: 'Qty', urduLabel: 'تعداد', visible: true, widthPct: 10 },
+  { key: 'unitPrice', label: 'Unit Price', urduLabel: 'ریٹ', visible: true, widthPct: 14 },
+  { key: 'discount', label: 'Discount', urduLabel: 'رعایت', visible: false, widthPct: 10 },
+  { key: 'tax', label: 'Tax', urduLabel: 'ٹیکس', visible: false, widthPct: 10 },
+  { key: 'total', label: 'Total Price', urduLabel: 'کل رقم', visible: true, widthPct: 16 },
+];
+
+export const DEFAULT_BILL_TOTAL_ROWS: BillTotalRowConfig[] = [
+  { key: 'subtotal', label: 'Subtotal', urduLabel: 'سب ٹوٹل', visible: true, emphasize: false },
+  { key: 'discount', label: 'Discount', urduLabel: 'رعایت', visible: true, emphasize: false },
+  { key: 'tax', label: 'Tax / VAT', urduLabel: 'ٹیکس', visible: false, emphasize: false },
+  { key: 'grandTotal', label: 'Grand Total', urduLabel: 'کل رقم', visible: true, emphasize: true },
+  { key: 'paidAmount', label: 'Paid Amount', urduLabel: 'وصول رقم', visible: true, emphasize: false },
+  { key: 'remainingBalance', label: 'Remaining Balance', urduLabel: 'بقایا رقم', visible: true, emphasize: false },
+  { key: 'paymentMethod', label: 'Payment Method', urduLabel: 'ادائیگی کا طریقہ', visible: true, emphasize: false },
+  { key: 'changeReturned', label: 'Change Returned', urduLabel: 'واپس بقایا', visible: true, emphasize: false },
+  { key: 'customerUdhaar', label: 'Customer Udhaar Balance', urduLabel: 'کسٹمر ادھار کھاتہ', visible: true, emphasize: true },
+];
+
 export interface ReceiptSettings {
-  // Store & Owner Identity
+  // Store & Owner Identity (Editable per Mart)
   storeName: string;
   storeUrduName?: string;
   ownerName: string;
@@ -543,35 +637,77 @@ export interface ReceiptSettings {
   ownerPhotoPosition: OwnerPhotoPosition;
   showOwnerPhoto: boolean;
 
-  // Logo & Header
+  // Logo & Contact Details
   logoUrl?: string;
   showLogo: boolean;
   logoSize: 'small' | 'medium' | 'large';
+  logoWidthPx?: number;
+  logoPosition?: BillLogoPosition;
   tagline: string;
   phone: string;
+  whatsappNumber?: string;
   address: string;
   email?: string;
   website?: string;
+  ntnNumber?: string;
+  additionalBusinessInfo?: string;
 
-  // Messages & Titles
-  receiptTitle: string; // e.g. "OFFICIAL CASH MEMO / سیل رسید"
-  welcomeMessage: string; // e.g. "Welcome to WAQAS MART"
-  thankYouMessage: string; // e.g. "Thank you for shopping with us!"
-  thankYouUrduMessage?: string; // "آپ کی خریداری کا شکریہ!"
-  footerPromo: string; // e.g. "بہتر دکان، بہتر کاروبار!"
-  softwareCredit: string; // e.g. "WAQAS POS SOFTWARE"
+  // Header Customization
+  showShopName?: boolean;
+  shopNameFontSize?: BillFontScale;
+  shopNameFontStyle?: BillShopNameStyle;
+  shopNameColor?: string;
+  showOwnerNameOnBill?: boolean;
+  showAddressOnBill?: boolean;
+  showPhoneOnBill?: boolean;
+  showWhatsappOnBill?: boolean;
+  showEmailOnBill?: boolean;
+  showNtnOnBill?: boolean;
+  showTaglineOnBill?: boolean;
+  showAdditionalInfoOnBill?: boolean;
+  headerSpacing?: BillSpacingSize;
+  headerBorder?: BillBorderStyle;
+  highlightTheme?: BillHighlightTheme;
 
-  // Design, Colors & Typography
+  // Messages & Custom Document Titles
+  receiptTitle: string; // Sale bill title (synced with documentTitles.sale)
+  documentTitles?: BillDocumentTitles;
+  titleFontSize?: 'small' | 'medium' | 'large';
+  titleBold?: boolean;
+  titleAlignment?: BillTextAlignment;
+  titleColor?: string;
+
+  welcomeMessage: string;
+  thankYouMessage: string;
+  thankYouUrduMessage?: string;
+  footerEnglishMessage?: string;
+  footerPromo: string; // Urdu footer message / store return note
+  softwareCredit: string; // Locked reference string
+
+  // Footer Customization
+  showShopContactInFooter?: boolean;
+  footerAlignment?: BillTextAlignment;
+  footerFontSize?: 'small' | 'medium' | 'large';
+  footerSpacing?: BillSpacingSize;
+  footerBorder?: BillBorderStyle;
+
+  // Design, Colors, Paper Size, Language & Typography
   paperSize: ReceiptPaperSize; // '58mm' | '80mm' | 'a4'
-  primaryColor: string; // Bold Black "#000000"
-  accentColor: string; // Elegant Gold accent "#b45309"
-  headerBgColor: string; // Clean White "#ffffff"
+  billLanguage?: BillLanguageMode; // 'urdu' | 'english' | 'mixed'
+  primaryColor: string;
+  accentColor: string;
+  headerBgColor: string;
   fontSize: 'small' | 'medium' | 'large';
   fontFamily: 'sans' | 'mono' | 'serif';
-  headerAlignment: 'center' | 'left';
+  headerAlignment: BillTextAlignment;
   borderStyle: 'dashed' | 'solid' | 'double' | 'gradient';
 
-  // Section Visibility Toggles
+  // Product Table & Totals Customization
+  tableColumns?: BillTableColumnConfig[];
+  tableFontSize?: 'small' | 'medium' | 'large';
+  totalRows?: BillTotalRowConfig[];
+
+  // Legacy Section Visibility Toggles (kept synced cleanly)
   showBarcode: boolean;
   showQrCode: boolean;
   showCashierName: boolean;
@@ -596,20 +732,55 @@ export const DEFAULT_RECEIPT_SETTINGS: ReceiptSettings = {
   logoUrl: '',
   showLogo: false,
   logoSize: 'medium',
+  logoWidthPx: 96,
+  logoPosition: 'top_center',
   tagline: 'Better Shop Better Business',
   phone: '',
+  whatsappNumber: '',
   address: '',
   email: '',
   website: '',
+  ntnNumber: '',
+  additionalBusinessInfo: '',
 
-  receiptTitle: 'CUSTOMER SALES BILL / کیش میمو',
+  showShopName: true,
+  shopNameFontSize: 'large',
+  shopNameFontStyle: 'bold',
+  shopNameColor: '#000000',
+  showOwnerNameOnBill: true,
+  showAddressOnBill: true,
+  showPhoneOnBill: true,
+  showWhatsappOnBill: true,
+  showEmailOnBill: true,
+  showNtnOnBill: true,
+  showTaglineOnBill: true,
+  showAdditionalInfoOnBill: true,
+  headerSpacing: 'normal',
+  headerBorder: 'solid',
+  highlightTheme: 'gold',
+
+  receiptTitle: DEFAULT_BILL_DOCUMENT_TITLES.sale,
+  documentTitles: { ...DEFAULT_BILL_DOCUMENT_TITLES },
+  titleFontSize: 'medium',
+  titleBold: true,
+  titleAlignment: 'center',
+  titleColor: '#000000',
+
   welcomeMessage: 'WAQAS MART',
   thankYouMessage: 'Thank you for shopping with us!',
   thankYouUrduMessage: 'آپ کی خریداری کا شکریہ!',
+  footerEnglishMessage: 'Please verify items and bill before leaving the counter.',
   footerPromo: 'بہتر دکان، بہتر کاروبار!',
   softwareCredit: 'WAQAS POS SOFTWARE • WhatsApp: 03228570782 • Contact: 03429634133',
 
+  showShopContactInFooter: true,
+  footerAlignment: 'center',
+  footerFontSize: 'medium',
+  footerSpacing: 'normal',
+  footerBorder: 'gold',
+
   paperSize: '80mm',
+  billLanguage: 'mixed',
   primaryColor: '#000000',
   accentColor: '#b45309',
   headerBgColor: '#ffffff',
@@ -617,6 +788,10 @@ export const DEFAULT_RECEIPT_SETTINGS: ReceiptSettings = {
   fontFamily: 'sans',
   headerAlignment: 'center',
   borderStyle: 'solid',
+
+  tableColumns: DEFAULT_BILL_TABLE_COLUMNS.map((c) => ({ ...c })),
+  tableFontSize: 'medium',
+  totalRows: DEFAULT_BILL_TOTAL_ROWS.map((r) => ({ ...r })),
 
   showBarcode: true,
   showQrCode: false,

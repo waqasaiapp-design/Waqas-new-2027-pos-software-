@@ -1,7 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Printer, CheckCircle2, AlertCircle } from 'lucide-react';
 import { PurchaseTransaction, StoreBranding, PrinterPaperSize } from '../types/pos';
-import { buildPurchaseInvoiceHtml, printPurchaseInvoice } from '../utils/printerService';
+import {
+  buildPurchaseInvoiceHtml,
+  getCachedMartReceiptSettings,
+  printPurchaseInvoice,
+} from '../utils/printerService';
 
 interface PrintPurchaseModalProps {
   isOpen: boolean;
@@ -16,20 +20,30 @@ export const PrintPurchaseModal: React.FC<PrintPurchaseModalProps> = ({
   onClose,
   branding,
 }) => {
-  const [paperSize, setPaperSize] = useState<PrinterPaperSize>('a4');
+  const [paperSize, setPaperSize] = useState<PrinterPaperSize>(
+    () => getCachedMartReceiptSettings().paperSize || 'a4'
+  );
   const [isPrinting, setIsPrinting] = useState(false);
   const [printFeedback, setPrintFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [iframeHeight, setIframeHeight] = useState<number>(640);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
+  useEffect(() => {
+    if (isOpen) {
+      setPaperSize(getCachedMartReceiptSettings().paperSize || 'a4');
+      setPrintFeedback(null);
+    }
+  }, [isOpen, purchase?.purchaseInvoiceNo]);
+
   if (!isOpen || !purchase) return null;
 
-  const previewHtml = buildPurchaseInvoiceHtml(purchase, branding, paperSize);
+  const activeReceiptSettings = getCachedMartReceiptSettings();
+  const previewHtml = buildPurchaseInvoiceHtml(purchase, branding, paperSize, activeReceiptSettings);
 
   const handlePrint = async () => {
     setIsPrinting(true);
     setPrintFeedback(null);
-    const result = await printPurchaseInvoice(purchase, branding, paperSize);
+    const result = await printPurchaseInvoice(purchase, branding, paperSize, activeReceiptSettings);
     setIsPrinting(false);
     setPrintFeedback({
       type: result.ok ? 'success' : 'error',

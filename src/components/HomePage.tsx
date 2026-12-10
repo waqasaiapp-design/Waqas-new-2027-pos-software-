@@ -516,6 +516,12 @@ export const HomePage: React.FC<HomePageProps> = ({
       onClick: () => onNavigate('Printer Settings'),
     },
     {
+      id: 'bill_print_settings',
+      title: 'Bill Print Settings',
+      icon: Sliders,
+      onClick: () => onNavigate('Bill Print Settings'),
+    },
+    {
       id: 'app_settings',
       title: 'App Settings',
       icon: Settings,
@@ -584,6 +590,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     { id: 'Barcode Management', label: '24. Barcode Management', icon: ScanBarcode, onClick: () => onNavigate('Barcode Management') },
     { id: 'QR Code Connection', label: '25. QR Code Connection', icon: QrCode, onClick: () => onNavigate('QR Code Connection') },
     { id: 'Printer Settings', label: '26. Printer Settings', icon: Printer, onClick: () => onNavigate('Printer Settings') },
+    { id: 'Bill Print Settings', label: '26B. Bill Print Settings', icon: Sliders, onClick: () => onNavigate('Bill Print Settings') },
     { id: 'Application Settings', label: '27. Application Settings', icon: Settings, onClick: () => onNavigate('Application Settings') },
     { id: 'Backup & Restore', label: '28. Backup and Restore', icon: Database, onClick: () => onNavigate('Backup & Restore') },
     { id: 'Security & Login', label: '29. Security and Login', icon: Shield, onClick: () => onNavigate('Security & Login') },
@@ -685,9 +692,10 @@ export const HomePage: React.FC<HomePageProps> = ({
       id: 'I',
       title: 'I. Printer & Application Settings',
       items: [
+        { label: 'Bill Print Settings', permKey: 'printing' as keyof StaffModulePermissions, onClick: () => onNavigate('Bill Print Settings') },
         { label: 'Printer Settings', permKey: 'printing' as keyof StaffModulePermissions, onClick: () => onNavigate('Printer Settings') },
         { label: 'Application Settings', permKey: 'settings' as keyof StaffModulePermissions, onClick: () => onNavigate('Application Settings') },
-        { label: 'Receipt Designer (80mm/58mm)', permKey: 'printing' as keyof StaffModulePermissions, onClick: () => (onOpenReceiptDesigner ? onOpenReceiptDesigner() : onOpenSettings()) },
+        { label: 'Receipt Designer (80mm/58mm)', permKey: 'printing' as keyof StaffModulePermissions, onClick: () => onNavigate('Bill Print Settings') },
       ],
     },
     {
@@ -751,6 +759,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     device_management: 'settings',
     qr_connection: 'settings',
     printer_settings: 'printing',
+    bill_print_settings: 'printing',
     app_settings: 'settings',
     backup_restore: 'settings',
     security_login: 'settings',
@@ -790,6 +799,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     'Barcode Management': 'products',
     'QR Code Connection': 'settings',
     'Printer Settings': 'printing',
+    'Bill Print Settings': 'printing',
     'Application Settings': 'settings',
     'Backup & Restore': 'settings',
     'Security & Login': 'settings',
@@ -1061,6 +1071,20 @@ export const HomePage: React.FC<HomePageProps> = ({
                 >
                   <Settings className="w-4 h-4 text-blue-400" />
                   <span>Store Branding Settings</span>
+                </button>
+              )}
+
+              {hasPerm('printing') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileDropdownOpen(false);
+                    onNavigate('Bill Print Settings');
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-slate-200 hover:text-white hover:bg-slate-800 font-semibold cursor-pointer"
+                >
+                  <Sliders className="w-4 h-4 text-amber-400" />
+                  <span>Bill Print Settings (بل سیٹنگز)</span>
                 </button>
               )}
 

@@ -1,4 +1,4 @@
-import { AuthSession, AuthUser, BootstrapAuthStatus, ShopAccount, ProtectedSoftwareOwnerBranding } from '../types/pos';
+import { AuthSession, AuthUser, BootstrapAuthStatus, ShopAccount, ProtectedSoftwareOwnerBranding, ReceiptSettings } from '../types/pos';
 import { AUTH_POLICY_VERSION } from '../version';
 import { getApiBaseUrl, safeFetchJson } from './apiClient';
 import {
@@ -430,5 +430,77 @@ export async function resetSuperAdminSoftwareOwnerProfile(): Promise<{
   return {
     profile: res.data.profile,
     message: res.data?.message || 'Software Owner print branding restored to defaults.',
+  };
+}
+
+export async function fetchMartBillPrintSettings(): Promise<{
+  receiptSettings: ReceiptSettings;
+  softwareOwnerProfile?: ProtectedSoftwareOwnerBranding;
+} | null> {
+  try {
+    const res = await safeFetchJson<{
+      success: boolean;
+      receiptSettings?: ReceiptSettings;
+      softwareOwnerProfile?: ProtectedSoftwareOwnerBranding;
+    }>('/api/mart/bill-print-settings');
+    if (res.ok && res.data?.success && res.data.receiptSettings) {
+      return {
+        receiptSettings: res.data.receiptSettings,
+        softwareOwnerProfile: res.data.softwareOwnerProfile,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveMartBillPrintSettings(
+  payload: ReceiptSettings
+): Promise<{
+  receiptSettings: ReceiptSettings;
+  softwareOwnerProfile?: ProtectedSoftwareOwnerBranding;
+  message: string;
+}> {
+  const res = await safeFetchJson<{
+    success: boolean;
+    message?: string;
+    receiptSettings?: ReceiptSettings;
+    softwareOwnerProfile?: ProtectedSoftwareOwnerBranding;
+  }>('/api/mart/bill-print-settings', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok || !res.data?.success || !res.data?.receiptSettings) {
+    throw new Error(res.data?.message || 'Failed to save Mart Bill Print Settings.');
+  }
+  return {
+    receiptSettings: res.data.receiptSettings,
+    softwareOwnerProfile: res.data.softwareOwnerProfile,
+    message: res.data.message || 'Mart Bill Print Settings saved successfully.',
+  };
+}
+
+export async function resetMartBillPrintSettings(): Promise<{
+  receiptSettings: ReceiptSettings;
+  softwareOwnerProfile?: ProtectedSoftwareOwnerBranding;
+  message: string;
+}> {
+  const res = await safeFetchJson<{
+    success: boolean;
+    message?: string;
+    receiptSettings?: ReceiptSettings;
+    softwareOwnerProfile?: ProtectedSoftwareOwnerBranding;
+  }>('/api/mart/bill-print-settings/reset', {
+    method: 'POST',
+    body: '{}',
+  });
+  if (!res.ok || !res.data?.success || !res.data?.receiptSettings) {
+    throw new Error(res.data?.message || 'Failed to reset Mart Bill Print Settings.');
+  }
+  return {
+    receiptSettings: res.data.receiptSettings,
+    softwareOwnerProfile: res.data.softwareOwnerProfile,
+    message: res.data.message || 'Mart Bill design reset to defaults.',
   };
 }

@@ -24,11 +24,8 @@ import { formatRs } from '../data/defaultProducts';
 import { WaqasBrandingCard } from './WaqasBrandingCard';
 import { FullScreenPageHeader } from './FullScreenPageHeader';
 import {
-  buildMartIdentitySubheaderHtml,
-  buildPermanentSoftwareOwnerHeaderHtml,
-  buildPrintableHtmlDocument,
-  buildUnifiedPrintFooterHtml,
-  escapeHtml,
+  buildSaleReturnReceiptHtml,
+  getCachedMartReceiptSettings,
   loadPrinterSettings,
   printHtmlDocument,
 } from '../utils/printerService';
@@ -971,96 +968,43 @@ export const SaleReturnCenter: React.FC<SaleReturnCenterProps> = ({
       {/* ============================================================== */}
       {/* PRINTABLE THERMAL RETURN RECEIPT MODAL                         */}
       {/* ============================================================== */}
-      {printedReturn && (
+      {printedReturn && (() => {
+        const printerDefaults = loadPrinterSettings();
+        const activeRs = getCachedMartReceiptSettings();
+        const activePaper = activeRs.paperSize || printerDefaults.defaultReceiptSize || '80mm';
+        const returnPreviewHtml = buildSaleReturnReceiptHtml(
+          printedReturn,
+          branding,
+          activeRs,
+          activePaper
+        );
+        return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl border border-slate-200 overflow-hidden my-6 flex flex-col">
-            <div className="bg-amber-600 px-4 py-3 text-white flex items-center justify-between print:hidden">
-              <span className="font-bold text-sm">Sale Return Receipt</span>
+          <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 overflow-hidden my-6 flex flex-col max-h-[90vh]">
+            <div className="bg-amber-600 px-4 py-3 text-white flex items-center justify-between print:hidden shrink-0">
+              <span className="font-bold text-sm">Sale Return Receipt ({activePaper.toUpperCase()})</span>
               <button
                 onClick={() => setPrintedReturn(null)}
-                className="p-1 hover:bg-white/20 rounded-lg text-white"
+                className="p-1 hover:bg-white/20 rounded-lg text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Thermal Receipt Paper */}
-            <div className="p-5 font-mono text-xs text-slate-900 bg-white space-y-3">
-              <div className="text-center border-b border-dashed border-slate-300 pb-2">
-                <h3 className="font-black text-base tracking-tight uppercase">WAQAS MART</h3>
-                <p className="text-[10px] text-slate-500">Supermarket & Departmental Store</p>
-                <div className="inline-block px-2 py-0.5 bg-amber-100 text-amber-900 font-bold rounded-md text-[10px] uppercase mt-1">
-                  OFFICIAL RETURN MEMO
-                </div>
-              </div>
-
-              <div className="text-[11px] space-y-0.5 border-b border-dashed border-slate-300 pb-2">
-                <div className="flex justify-between">
-                  <span>Return Memo #:</span>
-                  <strong className="font-bold">{printedReturn.returnNumber}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span>Orig Invoice #:</span>
-                  <span>{printedReturn.originalInvoiceNumber}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Date & Time:</span>
-                  <span>{printedReturn.dateTime}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Customer:</span>
-                  <span>{printedReturn.customerName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Cashier:</span>
-                  <span>{printedReturn.cashierName}</span>
-                </div>
-              </div>
-
-              {/* Items */}
-              <div className="space-y-1.5 border-b border-dashed border-slate-300 pb-2 text-[11px]">
-                <div className="flex justify-between font-bold text-slate-600 pb-1 border-b border-slate-200">
-                  <span>Item</span>
-                  <span>Qty x Rate</span>
-                  <span>Total</span>
-                </div>
-                {printedReturn.items.map((it, idx) => (
-                  <div key={idx} className="flex justify-between">
-                    <div>
-                      <span className="font-bold block">{it.productName}</span>
-                      <span className="text-[10px] text-slate-500">
-                        ({it.condition === 'resaleable' ? 'Restocked' : 'Damaged / Defect'})
-                      </span>
-                    </div>
-                    <div className="text-right">
-                      <span>{it.quantity} x {it.unitPrice}</span>
-                      <strong className="block font-bold">{formatRs(it.total)}</strong>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Totals */}
-              <div className="space-y-1 text-xs">
-                <div className="flex justify-between font-black text-sm pt-1">
-                  <span>TOTAL REFUND:</span>
-                  <span className="text-amber-700">{formatRs(printedReturn.totalRefund)}</span>
-                </div>
-                <div className="flex justify-between text-[11px]">
-                  <span>Refund Method:</span>
-                  <span className="font-bold uppercase">{printedReturn.refundMethod}</span>
-                </div>
-                <div className="flex justify-between text-[11px]">
-                  <span>Reason:</span>
-                  <span className="italic">{printedReturn.reason}</span>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="text-center pt-3 border-t border-dashed border-slate-300 text-[10px] text-slate-500 space-y-1">
-                <p>Thank you for shopping at WAQAS MART!</p>
-                <p className="font-urdu">گاہک کے اطمینان کی مکمل ضمانت</p>
-              </div>
+            {/* Unified Return Receipt Preview */}
+            <div className="p-3 bg-slate-100 flex-1 overflow-y-auto flex justify-center">
+              <iframe
+                title="Sale Return Print Preview"
+                data-testid="sale-return-preview-iframe"
+                srcDoc={returnPreviewHtml}
+                className={`bg-white border-2 border-amber-500/80 rounded-lg shadow-lg min-h-[420px] ${
+                  activePaper === '58mm'
+                    ? 'w-[245px]'
+                    : activePaper === '80mm'
+                    ? 'w-[335px]'
+                    : 'w-full'
+                }`}
+              />
             </div>
 
             {returnPrintFeedback && (
@@ -1076,7 +1020,7 @@ export const SaleReturnCenter: React.FC<SaleReturnCenterProps> = ({
             )}
 
             {/* Print & Close Buttons */}
-            <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2 print:hidden">
+            <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2 print:hidden shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -1090,38 +1034,7 @@ export const SaleReturnCenter: React.FC<SaleReturnCenterProps> = ({
               <button
                 type="button"
                 onClick={async () => {
-                  if (!printedReturn) return;
-                  const settings = loadPrinterSettings();
-                  const paper = settings.defaultReceiptSize || '80mm';
-                  const rows = printedReturn.items
-                    .map(
-                      (it) =>
-                        `<tr><td>${escapeHtml(it.productName)}</td><td class="text-center num">${it.quantity}</td><td class="text-right num">${formatRs(it.unitPrice)}</td><td class="text-right num">${formatRs(it.total)}</td></tr>`
-                    )
-                    .join('');
-                  const body = `
-                    ${buildPermanentSoftwareOwnerHeaderHtml(paper)}
-                    ${buildMartIdentitySubheaderHtml(branding, 'OFFICIAL SALE RETURN MEMO', paper)}
-                    <div class="meta-grid">
-                      <div><div class="meta-label">Return Memo #</div><div class="meta-value">${escapeHtml(printedReturn.returnNumber)}</div></div>
-                      <div><div class="meta-label">Orig Invoice #</div><div class="meta-value">${escapeHtml(printedReturn.originalInvoiceNumber)}</div></div>
-                      <div><div class="meta-label">Customer</div><div class="meta-value">${escapeHtml(printedReturn.customerName)}</div></div>
-                      <div><div class="meta-label">Date</div><div class="meta-value">${escapeHtml(printedReturn.dateTime)}</div></div>
-                    </div>
-                    <table><thead><tr><th>Item</th><th class="text-center">Qty</th><th class="text-right">Rate</th><th class="text-right">Total</th></tr></thead><tbody>${rows}</tbody></table>
-                    <div class="summary-box">
-                      <div class="summary-row"><span>Refund Method:</span><strong>${escapeHtml(printedReturn.refundMethod.toUpperCase())}</strong></div>
-                      <div class="summary-row grand-row"><span>TOTAL REFUND:</span><span>${formatRs(printedReturn.totalRefund)}</span></div>
-                    </div>
-                    ${buildUnifiedPrintFooterHtml(paper, {
-                      customMessage: 'Official Sale Return & Stock Credit Receipt',
-                    })}
-                  `;
-                  const docHtml = buildPrintableHtmlDocument(body, {
-                    paperSize: paper,
-                    title: `Return Memo ${printedReturn.returnNumber}`,
-                  });
-                  const res = await printHtmlDocument(docHtml);
+                  const res = await printHtmlDocument(returnPreviewHtml);
                   setReturnPrintFeedback({ ok: res.ok, text: res.message });
                 }}
                 className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
@@ -1132,7 +1045,8 @@ export const SaleReturnCenter: React.FC<SaleReturnCenterProps> = ({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
       </div>
     </div>
   );

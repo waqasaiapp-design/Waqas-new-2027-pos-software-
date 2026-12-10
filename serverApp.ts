@@ -10,7 +10,12 @@ import http from 'http';
 import https from 'https';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { DEFAULT_STAFF_PERMISSIONS, DEFAULT_PROTECTED_SOFTWARE_OWNER } from './src/types/pos.ts';
+import {
+  DEFAULT_STAFF_PERMISSIONS,
+  DEFAULT_PROTECTED_SOFTWARE_OWNER,
+  DEFAULT_RECEIPT_SETTINGS,
+} from './src/types/pos.ts';
+import { sanitizeBillPrintSettings } from './src/utils/receiptSettingsSanitizer.ts';
 import {
   CctvGatewayManager,
   decryptCctvSecret,
@@ -1668,24 +1673,7 @@ function persistSoftwareOwnerBranding(next?: ProtectedSoftwareOwnerBranding): Pr
 
 function sanitizeMartReceiptSettingsInput(raw: any): any {
   if (!raw || typeof raw !== 'object') return raw;
-  const {
-    softwareOwner: _ignored1,
-    softwareOwnerProfile: _ignored2,
-    softwareOwnerName: _ignored3,
-    softwareName: _ignored4,
-    isSoftwareOwnerLocked: _ignored5,
-    ...rest
-  } = raw;
-  const photoUrl = typeof rest.ownerPhotoUrl === 'string' ? rest.ownerPhotoUrl : '';
-  const isLegacyUnsplash = photoUrl.includes('images.unsplash.com/photo-1507003211169');
-  return {
-    ...rest,
-    ownerPhotoUrl: isLegacyUnsplash ? '' : photoUrl,
-    showOwnerPhoto: false,
-    primaryColor: '#000000',
-    accentColor: '#b45309',
-    headerBgColor: '#ffffff',
-  };
+  return sanitizeBillPrintSettings(raw);
 }
 
 function sanitizeMartBrandingInput(raw: any): any {
@@ -1697,6 +1685,69 @@ function sanitizeMartBrandingInput(raw: any): any {
     ...rest
   } = raw;
   return rest;
+}
+
+function applyMartIdentityToShopStoreAndRecord(
+  shopId: string,
+  shopStore: StoreData,
+  sanitized: ReceiptSettings
+) {
+  const nextStoreName = (sanitized.storeName || '').trim();
+  if (nextStoreName) {
+    const parts = nextStoreName.split(/\s+/).filter(Boolean);
+    const existingBranding = shopStore.branding || {
+      storeName: nextStoreName,
+      primaryName: parts[0] || nextStoreName,
+      accentName: parts.slice(1).join(' ') || '',
+      subtitle: sanitized.tagline || 'Better Shop Better Business',
+      logoUrl: sanitized.logoUrl || '',
+      sidebarPromoTitle: 'Small Steps Big Dreams',
+      sidebarPromoBadge: nextStoreName,
+      bottomBannerTitle: 'Grow Your Business with Waqas POS Software',
+      bottomBannerSubtitle: 'Complete Retail POS, Inventory, Purchases & Udhaar Management',
+      terminalDeviceId: 'WM-001',
+      primaryColor: '#00a859',
+    };
+    shopStore.branding = {
+      ...existingBranding,
+      storeName: nextStoreName,
+      primaryName: parts[0] || nextStoreName,
+      accentName: parts.slice(1).join(' ') || '',
+      subtitle: sanitized.tagline?.trim() || existingBranding.subtitle || 'Better Shop Better Business',
+      logoUrl: sanitized.logoUrl ?? existingBranding.logoUrl ?? '',
+    };
+  }
+  const shopRec = subscriptionsDb.shops.find((s) => s.id === shopId);
+  if (shopRec) {
+    let changed = false;
+    if (nextStoreName && shopRec.shopName !== nextStoreName) {
+      shopRec.shopName = nextStoreName;
+      changed = true;
+    }
+    if (sanitized.ownerName?.trim() && shopRec.ownerName !== sanitized.ownerName.trim()) {
+      shopRec.ownerName = sanitized.ownerName.trim();
+      changed = true;
+    }
+    if (sanitized.phone?.trim() && shopRec.phone !== sanitized.phone.trim()) {
+      shopRec.phone = sanitized.phone.trim();
+      changed = true;
+    }
+    if (sanitized.whatsappNumber?.trim() && shopRec.whatsapp !== sanitized.whatsappNumber.trim()) {
+      shopRec.whatsapp = sanitized.whatsappNumber.trim();
+      changed = true;
+    }
+    if (sanitized.address?.trim() && shopRec.address !== sanitized.address.trim()) {
+      shopRec.address = sanitized.address.trim();
+      changed = true;
+    }
+    if (sanitized.email?.trim() && shopRec.email !== sanitized.email.trim()) {
+      shopRec.email = sanitized.email.trim();
+      changed = true;
+    }
+    if (changed) {
+      persistSubscriptions();
+    }
+  }
 }
 
 function sanitizeStoreForClient(
@@ -5524,8 +5575,22 @@ export function createApiApp(): Application {
       }
 
       case 'sync_receipt_settings': {
+        if (
+          actor.role === 'STAFF' &&
+          !actor.permissions?.printing &&
+          !actor.permissions?.settings &&
+          !actor.permissions?.canAccessSettings
+        ) {
+          return res.status(403).json({
+            success: false,
+            error: 'FORBIDDEN',
+            message: 'Access denied: Staff permission required to customize Bill Print Settings.',
+          });
+        }
         if (payload && typeof payload === 'object') {
-          shopStore.receiptSettings = sanitizeMartReceiptSettingsInput(payload);
+          const sanitized = sanitizeMartReceiptSettingsInput(payload);
+          shopStore.receiptSettings = sanitized;
+          applyMartIdentityToShopStoreAndRecord(targetShopId, shopStore, sanitized);
           persistShopStore(targetShopId);
           broadcastSyncEventToShop(targetShopId, {
             type: 'receipt:updated',
@@ -6019,6 +6084,20 @@ export function createApiApp(): Application {
         const branding: StoreBranding = sanitizeMartBrandingInput(payload);
         if (branding) {
           shopStore.branding = branding;
+          const nextName = (branding.storeName || '').trim();
+          if (nextName) {
+            shopStore.receiptSettings = sanitizeMartReceiptSettingsInput({
+              ...(shopStore.receiptSettings || DEFAULT_RECEIPT_SETTINGS),
+              storeName: nextName,
+              tagline: branding.subtitle?.trim() || shopStore.receiptSettings?.tagline || DEFAULT_RECEIPT_SETTINGS.tagline,
+              logoUrl: branding.logoUrl ?? shopStore.receiptSettings?.logoUrl ?? '',
+            });
+            const shopRec = subscriptionsDb.shops.find((s) => s.id === targetShopId);
+            if (shopRec && shopRec.shopName !== nextName) {
+              shopRec.shopName = nextName;
+              persistSubscriptions();
+            }
+          }
           persistShopStore(targetShopId);
 
           broadcastSyncEventToShop(targetShopId, {
@@ -10268,6 +10347,127 @@ export function createApiApp(): Application {
         ...softwareOwnerBranding,
         isPermanentlyLocked: true,
       },
+    });
+  }));
+
+  app.get('/api/mart/bill-print-settings', asyncHandler(async (req: Request, res: Response) => {
+    const actor = await resolveShopActorAsync(req);
+    if (!actor.ok) {
+      return res.status(actor.statusCode).json({ success: false, error: actor.error, message: actor.message });
+    }
+    const shopStore = await ensureShopStoreHydratedFromKv(actor.shopId);
+    const defaultWithShopName = {
+      ...DEFAULT_RECEIPT_SETTINGS,
+      storeName: shopStore.branding?.storeName || DEFAULT_RECEIPT_SETTINGS.storeName,
+      tagline: shopStore.branding?.subtitle || DEFAULT_RECEIPT_SETTINGS.tagline,
+    };
+    const currentSettings = sanitizeMartReceiptSettingsInput(
+      shopStore.receiptSettings || defaultWithShopName
+    );
+    return res.json({
+      success: true,
+      shopId: actor.shopId,
+      receiptSettings: currentSettings,
+      softwareOwnerProfile: { ...softwareOwnerBranding, isPermanentlyLocked: true },
+    });
+  }));
+
+  app.put('/api/mart/bill-print-settings', asyncHandler(async (req: Request, res: Response) => {
+    const actor = await resolveShopActorAsync(req);
+    if (!actor.ok) {
+      return res.status(actor.statusCode).json({ success: false, error: actor.error, message: actor.message });
+    }
+    if (
+      actor.role === 'STAFF' &&
+      !actor.permissions?.printing &&
+      !actor.permissions?.settings &&
+      !actor.permissions?.canAccessSettings
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: 'FORBIDDEN',
+        message: 'Access denied: Staff permission required to update Bill Print Settings.',
+      });
+    }
+    const shopStore = await ensureShopStoreHydratedFromKv(actor.shopId);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const sanitized = sanitizeMartReceiptSettingsInput(body);
+    shopStore.receiptSettings = sanitized;
+    applyMartIdentityToShopStoreAndRecord(actor.shopId, shopStore, sanitized);
+    persistShopStore(actor.shopId);
+    recordAuditLog(
+      'MART_BILL_PRINT_SETTINGS_UPDATED',
+      actor.actorEmail || actor.staffId || actor.role,
+      actor.role,
+      `Updated Mart Bill Print Settings for shop ${actor.shopId}.`,
+      actor.shopId,
+      req.ip
+    );
+    if (isSharedKvEnabled) {
+      await flushPendingKvWrites();
+    }
+    broadcastSyncEventToShop(actor.shopId, {
+      type: 'receipt:updated',
+      timestamp: Date.now(),
+      payload: sanitized,
+    });
+    return res.json({
+      success: true,
+      shopId: actor.shopId,
+      message: 'Mart Bill Print Settings saved successfully.',
+      receiptSettings: sanitized,
+      softwareOwnerProfile: { ...softwareOwnerBranding, isPermanentlyLocked: true },
+    });
+  }));
+
+  app.post('/api/mart/bill-print-settings/reset', asyncHandler(async (req: Request, res: Response) => {
+    const actor = await resolveShopActorAsync(req);
+    if (!actor.ok) {
+      return res.status(actor.statusCode).json({ success: false, error: actor.error, message: actor.message });
+    }
+    if (
+      actor.role === 'STAFF' &&
+      !actor.permissions?.printing &&
+      !actor.permissions?.settings &&
+      !actor.permissions?.canAccessSettings
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: 'FORBIDDEN',
+        message: 'Access denied: Staff permission required to reset Bill Print Settings.',
+      });
+    }
+    const shopStore = await ensureShopStoreHydratedFromKv(actor.shopId);
+    const shopRecord = subscriptionsDb.shops.find((s) => s.id === actor.shopId);
+    const resetSettings = sanitizeMartReceiptSettingsInput({
+      ...DEFAULT_RECEIPT_SETTINGS,
+      storeName: shopRecord?.shopName?.trim() || DEFAULT_RECEIPT_SETTINGS.storeName,
+      tagline: DEFAULT_RECEIPT_SETTINGS.tagline,
+    });
+    shopStore.receiptSettings = resetSettings;
+    persistShopStore(actor.shopId);
+    recordAuditLog(
+      'MART_BILL_PRINT_SETTINGS_RESET',
+      actor.actorEmail || actor.staffId || actor.role,
+      actor.role,
+      `Reset Mart Bill Print Settings to defaults for shop ${actor.shopId}.`,
+      actor.shopId,
+      req.ip
+    );
+    if (isSharedKvEnabled) {
+      await flushPendingKvWrites();
+    }
+    broadcastSyncEventToShop(actor.shopId, {
+      type: 'receipt:updated',
+      timestamp: Date.now(),
+      payload: resetSettings,
+    });
+    return res.json({
+      success: true,
+      shopId: actor.shopId,
+      message: 'Mart Bill design reset to defaults. Software Owner branding remains locked.',
+      receiptSettings: resetSettings,
+      softwareOwnerProfile: { ...softwareOwnerBranding, isPermanentlyLocked: true },
     });
   }));
 

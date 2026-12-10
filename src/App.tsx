@@ -131,12 +131,15 @@ import {
   restockBatchesFromReturn,
 } from './utils/inventoryAlerts';
 import {
+  clearCachedMartReceiptSettings,
   getSanitizedReceiptSettings,
   loadPrinterSettings,
   savePrinterSettings,
+  setCachedMartReceiptSettings,
   setCachedSoftwareOwnerProfile,
 } from './utils/printerService';
 import { PrinterSettingsModal } from './components/PrinterSettingsModal';
+import { BillPrintSettingsPage } from './components/BillPrintSettingsPage';
 import { BarcodeScannerModal } from './components/BarcodeScannerModal';
 import { AddNewProductModal } from './components/AddNewProductModal';
 import { PurchaseEntryPage } from './components/PurchaseEntryPage';
@@ -404,11 +407,15 @@ export default function App() {
   const [isReceiptDesignerOpen, setIsReceiptDesignerOpen] = useState(false);
   const [receiptSettings, setReceiptSettings] = useState<ReceiptSettings>(() => {
     const saved = safeStorageGetJson<Partial<ReceiptSettings> | null>(STORAGE_KEYS.RECEIPT_SETTINGS, null);
-    return getSanitizedReceiptSettings(saved);
+    return setCachedMartReceiptSettings(saved, activeShopScopeId);
   });
 
+  useEffect(() => {
+    setCachedMartReceiptSettings(receiptSettings, activeShopScopeId);
+  }, [receiptSettings, activeShopScopeId]);
+
   const handleSaveReceiptSettings = (newSettings: ReceiptSettings) => {
-    const sanitized = getSanitizedReceiptSettings(newSettings);
+    const sanitized = setCachedMartReceiptSettings(newSettings, activeShopScopeRef.current);
     setReceiptSettings(sanitized);
     safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, sanitized);
     syncService.syncReceiptSettings(sanitized);
@@ -854,7 +861,10 @@ export default function App() {
       setCachedSoftwareOwnerProfile(serverStore.softwareOwnerProfile);
     }
     if (serverStore.receiptSettings) {
-      const sanitized = getSanitizedReceiptSettings(serverStore.receiptSettings);
+      const sanitized = setCachedMartReceiptSettings(
+        serverStore.receiptSettings,
+        activeShopScopeRef.current
+      );
       setReceiptSettings(sanitized);
       safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, sanitized);
     }
@@ -979,6 +989,8 @@ export default function App() {
       terminalDeviceId: 'WM-001',
       primaryColor: '#00a859',
     });
+    clearCachedMartReceiptSettings();
+    setReceiptSettings(getSanitizedReceiptSettings(DEFAULT_RECEIPT_SETTINGS));
     syncService.clearOfflineQueueForSwitch();
     [
       STORAGE_KEYS.INVENTORY,
@@ -1502,7 +1514,10 @@ export default function App() {
         }
       } else if (event.type === 'receipt:updated') {
         if (isRemote && event.payload) {
-          const sanitized = getSanitizedReceiptSettings(event.payload);
+          const sanitized = setCachedMartReceiptSettings(
+            event.payload,
+            activeShopScopeRef.current
+          );
           setReceiptSettings(sanitized);
           safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, sanitized);
         }
@@ -3827,6 +3842,10 @@ export default function App() {
         return Boolean((p.reports || p.canAccessReports) && p.canViewCostAndProfit);
       case 'Printer Settings':
         return Boolean(p.printing);
+      case 'Bill Print Settings':
+      case 'BILL PRINT SETTINGS':
+      case 'Bill Settings':
+        return Boolean(p.printing || p.settings || p.canAccessSettings);
       case 'All Staff':
       case 'Staff':
       case 'Staff Management':
@@ -3957,6 +3976,8 @@ export default function App() {
       return;
     } else if (page === 'Printer Settings') {
       nextTarget = 'Printer Settings';
+    } else if (page === 'Bill Print Settings' || page === 'BILL PRINT SETTINGS' || page === 'Bill Settings') {
+      nextTarget = 'Bill Print Settings';
     } else if (page === 'Application Settings' || page === 'Settings' || page === 'Owner Profiles') {
       nextTarget = 'Application Settings';
     } else if (page === 'Backup & Restore' || page === 'Backup and Restore') {
@@ -4329,20 +4350,36 @@ export default function App() {
             onBackToHome={() => setActiveNav('Home')}
             initialSearch={scannedBarcodeForTools || ''}
           />
+        ) : effectiveNav === 'Bill Print Settings' ? (
+          <BillPrintSettingsPage
+            receiptSettings={receiptSettings}
+            branding={branding}
+            shopId={activeShopScopeId}
+            sampleTransaction={currentTransaction || (transactions.length > 0 ? transactions[0] : null)}
+            onSaveSettings={(updated) => {
+              handleSaveReceiptSettings(updated);
+            }}
+            onUpdateBranding={handleUpdateBranding}
+            onBackToHome={() => setActiveNav('Home')}
+          />
         ) : effectiveNav === 'Printer Settings' ? (
           <PrinterSettingsModal
             isOpen={true}
             asPage={true}
             onClose={() => setActiveNav('Home')}
             branding={branding}
+            onOpenBillPrintSettings={() => handleNavigate('Bill Print Settings')}
             onSettingsUpdated={(updated) => {
               setPrinterSettings(updated);
               syncService.syncPrinterSettings(updated);
               if (updated.defaultReceiptSize && updated.defaultReceiptSize !== receiptSettings.paperSize) {
-                const nextReceipt = getSanitizedReceiptSettings({
-                  ...receiptSettings,
-                  paperSize: updated.defaultReceiptSize,
-                });
+                const nextReceipt = setCachedMartReceiptSettings(
+                  {
+                    ...receiptSettings,
+                    paperSize: updated.defaultReceiptSize,
+                  },
+                  activeShopScopeId
+                );
                 setReceiptSettings(nextReceipt);
                 safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, nextReceipt);
                 syncService.syncReceiptSettings(nextReceipt);
@@ -4362,6 +4399,7 @@ export default function App() {
             }}
             inventoryAlertSettings={inventoryAlertSettings}
             onSaveInventoryAlertSettings={handleSaveInventoryAlertSettings}
+            onOpenBillPrintSettings={() => handleNavigate('Bill Print Settings')}
             onOpenReceiptDesigner={() => setIsReceiptDesignerOpen(true)}
             onOpenPrinterSettings={() => setActiveNav('Printer Settings')}
             onOpenResetSystem={() => setIsResetSystemOpen(true)}
@@ -5181,6 +5219,7 @@ export default function App() {
         customers={customers}
         customerLedgerEntries={customerLedgerEntries}
         onOpenPrinterSettings={() => setIsPrinterSettingsOpen(true)}
+        onOpenBillPrintSettings={() => handleNavigate('Bill Print Settings')}
         onSaveReceiptSettings={(updated) => {
           handleSaveReceiptSettings(updated);
           showToast('Receipt settings saved and synced!', 'success');
@@ -5216,6 +5255,10 @@ export default function App() {
         }}
         inventoryAlertSettings={inventoryAlertSettings}
         onSaveInventoryAlertSettings={handleSaveInventoryAlertSettings}
+        onOpenBillPrintSettings={() => {
+          setIsSettingsOpen(false);
+          handleNavigate('Bill Print Settings');
+        }}
         onOpenReceiptDesigner={() => {
           setIsSettingsOpen(false);
           setIsReceiptDesignerOpen(true);
@@ -5235,14 +5278,21 @@ export default function App() {
         isOpen={isPrinterSettingsOpen}
         onClose={() => setIsPrinterSettingsOpen(false)}
         branding={branding}
+        onOpenBillPrintSettings={() => {
+          setIsPrinterSettingsOpen(false);
+          handleNavigate('Bill Print Settings');
+        }}
         onSettingsUpdated={(updated) => {
           setPrinterSettings(updated);
           syncService.syncPrinterSettings(updated);
           if (updated.defaultReceiptSize && updated.defaultReceiptSize !== receiptSettings.paperSize) {
-            const nextReceipt = getSanitizedReceiptSettings({
-              ...receiptSettings,
-              paperSize: updated.defaultReceiptSize,
-            });
+            const nextReceipt = setCachedMartReceiptSettings(
+              {
+                ...receiptSettings,
+                paperSize: updated.defaultReceiptSize,
+              },
+              activeShopScopeId
+            );
             setReceiptSettings(nextReceipt);
             safeStorageSetJson(STORAGE_KEYS.RECEIPT_SETTINGS, nextReceipt);
             syncService.syncReceiptSettings(nextReceipt);
@@ -5267,6 +5317,10 @@ export default function App() {
           showToast('Receipt layout & owner details saved and synced!', 'success');
         }}
         sampleTransaction={currentTransaction || (transactions.length > 0 ? transactions[0] : null)}
+        onOpenFullBillPrintSettings={() => {
+          setIsReceiptDesignerOpen(false);
+          handleNavigate('Bill Print Settings');
+        }}
       />
 
       {/* Multi-Device QR Code Authorization Modal (For Owner) */}

@@ -42,6 +42,7 @@ interface ReceiptModalProps {
   receiptSettings?: ReceiptSettings;
   onSaveReceiptSettings?: (settings: ReceiptSettings) => void;
   onOpenPrinterSettings?: () => void;
+  onOpenBillPrintSettings?: () => void;
   customers?: Customer[];
   customerLedgerEntries?: CustomerLedgerEntry[];
 }
@@ -55,6 +56,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   receiptSettings = DEFAULT_RECEIPT_SETTINGS,
   onSaveReceiptSettings,
   onOpenPrinterSettings,
+  onOpenBillPrintSettings,
   customers,
   customerLedgerEntries,
 }) => {
@@ -154,7 +156,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       const printerDefaults = loadPrinterSettings();
       const result = await runTestPrint(
         { ...printerDefaults, defaultReceiptSize: activePaperSize },
-        storeBranding
+        storeBranding,
+        currentSettings
       );
       setPrintFeedback({
         type: result.ok ? 'success' : 'error',
@@ -248,12 +251,26 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5">
+              {onOpenBillPrintSettings && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenBillPrintSettings();
+                  }}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-950 hover:bg-black border border-amber-500 text-amber-300 text-xs font-bold transition-all cursor-pointer"
+                  title="Open Full Bill Print Settings Page"
+                >
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Bill Settings</span>
+                </button>
+              )}
               {onSaveReceiptSettings && (
                 <button
                   type="button"
                   onClick={() => setIsDesignerOpen(true)}
                   className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-400 text-slate-950 text-xs font-bold transition-all cursor-pointer"
-                  title="Customize Mart Receipt Settings"
+                  title="Quick Receipt Customizer"
                 >
                   <Sliders className="w-3.5 h-3.5 text-amber-700" />
                   <span className="hidden sm:inline">بل سیٹنگز</span>
@@ -418,6 +435,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           settings={currentSettings}
           onSaveSettings={onSaveReceiptSettings}
           sampleTransaction={transaction}
+          onOpenFullBillPrintSettings={
+            onOpenBillPrintSettings
+              ? () => {
+                  setIsDesignerOpen(false);
+                  onClose();
+                  onOpenBillPrintSettings();
+                }
+              : undefined
+          }
         />
       )}
     </>

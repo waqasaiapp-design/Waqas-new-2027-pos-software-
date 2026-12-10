@@ -30,6 +30,7 @@ interface ReceiptDesignerModalProps {
   settings: ReceiptSettings;
   onSaveSettings: (settings: ReceiptSettings) => void;
   sampleTransaction?: SaleTransaction | null;
+  onOpenFullBillPrintSettings?: () => void;
 }
 
 export const ReceiptDesignerModal: React.FC<ReceiptDesignerModalProps> = ({
@@ -38,6 +39,7 @@ export const ReceiptDesignerModal: React.FC<ReceiptDesignerModalProps> = ({
   settings,
   onSaveSettings,
   sampleTransaction,
+  onOpenFullBillPrintSettings,
 }) => {
   const [activeTab, setActiveTab] = useState<'mart' | 'content' | 'paper' | 'sections'>('mart');
   const [current, setCurrent] = useState<ReceiptSettings>(() =>
@@ -181,6 +183,17 @@ export const ReceiptDesignerModal: React.FC<ReceiptDesignerModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            {onOpenFullBillPrintSettings && (
+              <button
+                type="button"
+                onClick={onOpenFullBillPrintSettings}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-black border border-amber-500 text-amber-300 text-xs font-bold transition-all cursor-pointer"
+                title="Open Full Bill Print Settings Page"
+              >
+                <Layout className="w-3.5 h-3.5" />
+                <span>Full Bill Print Settings</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowRestoreConfirm(true)}

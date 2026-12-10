@@ -40,6 +40,7 @@ interface BrandingSettingsModalProps {
   onSaveInventoryAlertSettings?: (settings: InventoryAlertSettings) => void;
   onOpenReceiptDesigner?: () => void;
   onOpenPrinterSettings?: () => void;
+  onOpenBillPrintSettings?: () => void;
   onOpenResetSystem?: () => void;
   currentUser?: UserProfile;
   asPage?: boolean;
@@ -77,6 +78,7 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
   onSaveInventoryAlertSettings,
   onOpenReceiptDesigner,
   onOpenPrinterSettings,
+  onOpenBillPrintSettings,
   onOpenResetSystem,
   currentUser,
   asPage = false,
@@ -1102,6 +1104,26 @@ export const BrandingSettingsModal: React.FC<BrandingSettingsModalProps> = ({
                   placeholder="WM-001"
                 />
               </div>
+
+              {/* Full Bill Print Settings Page Shortcut */}
+              {onOpenBillPrintSettings && (
+                <div className="p-3 bg-amber-50 rounded-2xl border border-amber-300 flex items-center justify-between gap-3">
+                  <div>
+                    <h5 className="text-xs font-black text-slate-950">Bill Print Settings (Complete Customizer)</h5>
+                    <p className="text-[11px] text-amber-900">
+                      Customize shop logo, header/footer layout, document titles, columns, totals &amp; Urdu/English bills
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenBillPrintSettings}
+                    className="px-3.5 py-1.5 bg-slate-950 hover:bg-black text-amber-300 border border-amber-500 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs shrink-0"
+                  >
+                    <span>Bill Print Settings</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
 
               {/* Receipt Designer Shortcut */}
               {onOpenReceiptDesigner && (
